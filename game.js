@@ -29,22 +29,52 @@
   const player = {
     x: island.cx - 40,
     y: island.cy + 55,
+    vx: 0,
+    vy: 0,
     radius: 15,
-    speed: 175,
+    maxSpeed: 195,
+    accel: 1200,
+    friction: 1050,
     facing: 1, // 1 = right, -1 = left
-    moving: false,
+    state: "idle", // "idle" | "walking" | "investigating"
+    idleTime: 0,
     walkTime: 0,
+    investigateTimer: 0,
+    investigateDuration: 1.15,
+    stepDustTimer: 0,
   };
+
+  // Footstep dust particles
+  const dustParticles = [];
 
   // Input state
   const keys = new Set();
+  const moveKeys = [
+    "ArrowUp",
+    "ArrowDown",
+    "ArrowLeft",
+    "ArrowRight",
+    "KeyW",
+    "KeyA",
+    "KeyS",
+    "KeyD",
+  ];
+
+  function triggerInvestigate() {
+    if (player.state !== "investigating") {
+      player.state = "investigating";
+      player.investigateTimer = player.investigateDuration;
+    }
+  }
+
   window.addEventListener("keydown", (e) => {
     const code = e.code;
-    if (
-      ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "KeyW", "KeyA", "KeyS", "KeyD"].includes(code)
-    ) {
+    if (moveKeys.includes(code)) {
       e.preventDefault();
       keys.add(code);
+    } else if (code === "KeyE" || code === "Space") {
+      e.preventDefault();
+      triggerInvestigate();
     }
   });
   window.addEventListener("keyup", (e) => {
@@ -107,41 +137,102 @@
   function update(dt) {
     elapsed += dt;
 
-    let dx = 0;
-    let dy = 0;
-    if (keys.has("KeyW") || keys.has("ArrowUp")) dy -= 1;
-    if (keys.has("KeyS") || keys.has("ArrowDown")) dy += 1;
-    if (keys.has("KeyA") || keys.has("ArrowLeft")) dx -= 1;
-    if (keys.has("KeyD") || keys.has("ArrowRight")) dx += 1;
+    let inputX = 0;
+    let inputY = 0;
+    if (keys.has("KeyW") || keys.has("ArrowUp")) inputY -= 1;
+    if (keys.has("KeyS") || keys.has("ArrowDown")) inputY += 1;
+    if (keys.has("KeyA") || keys.has("ArrowLeft")) inputX -= 1;
+    if (keys.has("KeyD") || keys.has("ArrowRight")) inputX += 1;
 
-    player.moving = dx !== 0 || dy !== 0;
+    const hasInput = inputX !== 0 || inputY !== 0;
 
-    if (player.moving) {
-      const length = Math.hypot(dx, dy);
-      dx /= length;
-      dy /= length;
-
-      if (dx !== 0) {
-        player.facing = dx > 0 ? 1 : -1;
+    // Cancel investigate if player starts moving
+    if (player.state === "investigating") {
+      player.investigateTimer -= dt;
+      if (player.investigateTimer <= 0 || hasInput) {
+        player.state = hasInput ? "walking" : "idle";
       }
+    }
 
-      const nextX = player.x + dx * player.speed * dt;
-      const nextY = player.y + dy * player.speed * dt;
+    // Smooth acceleration & deceleration
+    if (player.state !== "investigating" && hasInput) {
+      const length = Math.hypot(inputX, inputY);
+      inputX /= length;
+      inputY /= length;
 
-      // Keep the player inside the walkable sandy/grassy island ellipse
-      const normX = (nextX - island.cx) / (island.rx - 32);
-      const normY = (nextY - island.cy) / (island.ry - 26);
-      const dist = Math.hypot(normX, normY);
+      player.vx += inputX * player.accel * dt;
+      player.vy += inputY * player.accel * dt;
 
-      if (dist <= 1) {
-        player.x = nextX;
-        player.y = nextY;
+      if (inputX !== 0) {
+        player.facing = inputX > 0 ? 1 : -1;
+      }
+    } else {
+      const speed = Math.hypot(player.vx, player.vy);
+      if (speed > 0) {
+        const drop = player.friction * dt;
+        const scale = Math.max(0, speed - drop) / speed;
+        player.vx *= scale;
+        player.vy *= scale;
+      }
+    }
+
+    // Clamp max speed
+    const currentSpeed = Math.hypot(player.vx, player.vy);
+    if (currentSpeed > player.maxSpeed) {
+      const clamp = player.maxSpeed / currentSpeed;
+      player.vx *= clamp;
+      player.vy *= clamp;
+    }
+
+    // Apply movement & keep inside walkable island ellipse
+    const nextX = player.x + player.vx * dt;
+    const nextY = player.y + player.vy * dt;
+    const normX = (nextX - island.cx) / (island.rx - 32);
+    const normY = (nextY - island.cy) / (island.ry - 26);
+    const dist = Math.hypot(normX, normY);
+
+    if (dist <= 1) {
+      player.x = nextX;
+      player.y = nextY;
+    } else {
+      player.x = island.cx + (normX / dist) * (island.rx - 32);
+      player.y = island.cy + (normY / dist) * (island.ry - 26);
+    }
+
+    // Update animation state & timers
+    if (player.state !== "investigating") {
+      if (currentSpeed > 12) {
+        player.state = "walking";
+        player.walkTime += dt * (7 + (currentSpeed / player.maxSpeed) * 5);
+
+        player.stepDustTimer -= dt;
+        if (player.stepDustTimer <= 0) {
+          player.stepDustTimer = 0.14;
+          dustParticles.push({
+            x: player.x - player.facing * 4 + (Math.random() - 0.5) * 6,
+            y: player.y + 4,
+            vx: (Math.random() - 0.5) * 14,
+            vy: -10 - Math.random() * 10,
+            life: 0.45,
+            maxLife: 0.45,
+            size: 2.5 + Math.random() * 2,
+          });
+        }
       } else {
-        player.x = island.cx + (normX / dist) * (island.rx - 32);
-        player.y = island.cy + (normY / dist) * (island.ry - 26);
+        player.state = "idle";
+        player.idleTime += dt;
       }
+    }
 
-      player.walkTime += dt * 10;
+    // Update footstep dust particles
+    for (let i = dustParticles.length - 1; i >= 0; i--) {
+      const p = dustParticles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= dt;
+      if (p.life <= 0) {
+        dustParticles.splice(i, 1);
+      }
     }
 
     for (const f of fireflies) {
@@ -389,11 +480,51 @@
   }
 
   function drawPlayer() {
-    const bob = player.moving ? Math.abs(Math.sin(player.walkTime)) * 3.5 : Math.sin(elapsed * 2.8) * 1.2;
-    const { x, y, facing } = player;
+    const { x, y, facing, state, walkTime, idleTime } = player;
+
+    // Draw footstep dust behind the character
+    for (const p of dustParticles) {
+      const alpha = (p.life / p.maxLife) * 0.45;
+      ctx.fillStyle = `rgba(235, 220, 185, ${alpha})`;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size * (1.2 - p.life / p.maxLife * 0.4), 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const isWalking = state === "walking";
+    const isInvestigating = state === "investigating";
+
+    const bob = isWalking
+      ? Math.abs(Math.sin(walkTime)) * 3.8
+      : isInvestigating
+      ? -3.5 + Math.sin(elapsed * 5) * 0.8
+      : Math.sin(idleTime * 2.6) * 1.4;
+
+    const lean = isWalking
+      ? facing * 0.08
+      : isInvestigating
+      ? facing * 0.22
+      : 0;
+
+    // Blink occasionally while idle
+    const blinking = state === "idle" && Math.sin(idleTime * 1.3) > 0.985;
 
     ctx.save();
     ctx.translate(x, y);
+
+    // Pulsing inspection ring on the ground when investigating
+    if (isInvestigating) {
+      const pulse = 0.5 + 0.5 * Math.sin(elapsed * 7);
+      const ringX = facing * 26;
+      const ringY = 4;
+      ctx.save();
+      ctx.strokeStyle = `rgba(116, 240, 224, ${0.45 + pulse * 0.4})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(ringX, ringY, 14 + pulse * 6, 6 + pulse * 2.5, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
 
     // Ground shadow
     ctx.fillStyle = "rgba(0, 0, 0, 0.28)";
@@ -401,14 +532,22 @@
     ctx.ellipse(0, 6, 14, 6, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Character body offset by bob
+    // Character body offset by bob and lean
     ctx.translate(0, -bob);
+    ctx.rotate(lean);
 
-    // Boots / legs
-    const legSwing = player.moving ? Math.sin(player.walkTime) * 4 : 0;
+    // Legs / boots
+    const legSwing = isWalking ? Math.sin(walkTime) * 4.5 : 0;
     ctx.fillStyle = "#3a291f";
-    ctx.fillRect(-7 + legSwing * 0.4, -2, 5, 8);
-    ctx.fillRect(2 - legSwing * 0.4, -2, 5, 8);
+    ctx.fillRect(-7 + legSwing * 0.5, -2, 5, 8);
+    ctx.fillRect(2 - legSwing * 0.5, -2, 5, 8);
+
+    // Back arm
+    const armSwing = isWalking ? -Math.sin(walkTime) * 5 : 0;
+    ctx.fillStyle = "#b85532";
+    ctx.beginPath();
+    ctx.roundRect(-facing * 11, -18 + armSwing * 0.4, 5, 11, 2.5);
+    ctx.fill();
 
     // Explorer coat
     ctx.fillStyle = "#d96b43";
@@ -416,9 +555,17 @@
     ctx.roundRect(-10, -22, 20, 22, 6);
     ctx.fill();
 
-    // Backpack strap / scarf accent
+    // Scarf accent with gentle idle sway
+    const scarfTail = Math.sin(elapsed * (isWalking ? 9 : 2.8)) * 2.5;
     ctx.fillStyle = "#f4c95d";
     ctx.fillRect(-9, -20, 18, 4);
+    ctx.beginPath();
+    ctx.moveTo(-facing * 6, -18);
+    ctx.lineTo(-facing * 14, -13 + scarfTail);
+    ctx.lineTo(-facing * 12, -9 + scarfTail);
+    ctx.lineTo(-facing * 4, -16);
+    ctx.closePath();
+    ctx.fill();
 
     // Head
     ctx.fillStyle = "#f2cfb1";
@@ -428,10 +575,15 @@
 
     // Eyes
     ctx.fillStyle = "#1e2a2e";
-    ctx.beginPath();
-    ctx.arc(facing * 3 - 2, -29, 1.5, 0, Math.PI * 2);
-    ctx.arc(facing * 3 + 3, -29, 1.5, 0, Math.PI * 2);
-    ctx.fill();
+    if (blinking) {
+      ctx.fillRect(facing * 3 - 3.5, -29, 3, 1.3);
+      ctx.fillRect(facing * 3 + 1.5, -29, 3, 1.3);
+    } else {
+      ctx.beginPath();
+      ctx.arc(facing * 3 - 2, -29, 1.5, 0, Math.PI * 2);
+      ctx.arc(facing * 3 + 3, -29, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     // Explorer hat
     ctx.fillStyle = "#4c3926";
@@ -441,6 +593,43 @@
     ctx.beginPath();
     ctx.arc(0, -35, 8, Math.PI, 0);
     ctx.fill();
+
+    // Front arm / Magnifying glass when investigating
+    if (isInvestigating) {
+      ctx.strokeStyle = "#d96b43";
+      ctx.lineWidth = 4.5;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(facing * 6, -15);
+      ctx.lineTo(facing * 19, -8);
+      ctx.stroke();
+
+      // Magnifying glass handle
+      ctx.strokeStyle = "#5c3d28";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(facing * 19, -8);
+      ctx.lineTo(facing * 24, -12);
+      ctx.stroke();
+
+      // Magnifying glass lens with glow
+      ctx.save();
+      ctx.fillStyle = "rgba(130, 248, 236, 0.45)";
+      ctx.strokeStyle = "#f4c95d";
+      ctx.lineWidth = 2;
+      ctx.shadowColor = "#4cead7";
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.arc(facing * 27, -15, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    } else {
+      ctx.fillStyle = "#c45c36";
+      ctx.beginPath();
+      ctx.roundRect(facing * 6, -18 - armSwing * 0.4, 5, 11, 2.5);
+      ctx.fill();
+    }
 
     ctx.restore();
   }
