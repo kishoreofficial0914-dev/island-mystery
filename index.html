@@ -61,6 +61,22 @@
           <button type="button" class="inventory-btn puzzle-submit" id="puzzleCheckBtn">Check Combination</button>
         </div>
       </div>
+
+      <div class="inventory-modal hidden" id="victoryModal" role="dialog" aria-modal="true" aria-labelledby="victoryTitle">
+        <div class="inventory-card puzzle-card">
+          <h2 id="victoryTitle">Level 1 Complete!</h2>
+          <p class="inventory-subtitle">First Mystery Discovered · The Sunken Cove Seal</p>
+          <p class="inventory-item-desc">
+            With all three clues gathered and the Ancient Rune Dial aligned, you enter the Sunken Cove and uncover a glowing stone archway humming beneath the sand—marking the entrance to the island's deeper secrets.
+          </p>
+          <ul class="inventory-list" style="text-align:left; margin-top:4px;">
+            <li class="inventory-item"><span class="inventory-item-icon">✓</span><div><div class="inventory-item-title">3 / 3 Clues Collected</div></div></li>
+            <li class="inventory-item"><span class="inventory-item-icon">✓</span><div><div class="inventory-item-title">Rune Dial Puzzle Solved</div></div></li>
+            <li class="inventory-item"><span class="inventory-item-icon">✓</span><div><div class="inventory-item-title">Sunken Cove Unlocked & Explored</div></div></li>
+          </ul>
+          <button type="button" class="inventory-btn puzzle-submit" id="playAgainBtn">Play Level 1 Again</button>
+        </div>
+      </div>
     </div>
 
     <section class="clue-hud" id="clueHud" aria-label="Collected Clues"></section>

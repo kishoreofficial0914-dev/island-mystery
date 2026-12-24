@@ -101,7 +101,7 @@
       setPuzzleOpen(false);
       return;
     }
-    if (inventory.isOpen || puzzle.isOpen) return;
+    if (inventory.isOpen || puzzle.isOpen || levelCompleted) return;
 
     if (moveKeys.includes(code)) {
       e.preventDefault();
@@ -289,6 +289,65 @@
 
   function isNearPuzzle() {
     return Math.hypot(player.x - puzzle.x, player.y - puzzle.y) < puzzle.r + 34;
+  }
+
+  // Level 1 completion state
+  let levelCompleted = false;
+  let coveHintShown = false;
+  const victoryModalEl = document.getElementById("victoryModal");
+  const playAgainBtn = document.getElementById("playAgainBtn");
+
+  function checkLevelCompletion() {
+    if (levelCompleted) return;
+    const cove = lockedLocations[0];
+    if (!cove || !cove.unlocked) return;
+
+    const distToCove = Math.hypot(player.x - cove.x, player.y - cove.y);
+    if (distToCove < 34) {
+      const allCluesFound = hiddenAreas.every((a) => a.found);
+      if (allCluesFound && puzzle.solved) {
+        levelCompleted = true;
+        keys.clear();
+        if (victoryModalEl) {
+          victoryModalEl.classList.remove("hidden");
+        }
+      } else if (!puzzle.solved && !coveHintShown) {
+        coveHintShown = true;
+        clueBanner.title = "Almost There!";
+        clueBanner.text = "Solve the Ancient Rune Dial puzzle to unlock the island's first mystery.";
+        clueBanner.timer = 4.5;
+      }
+    }
+  }
+
+  function resetLevel1() {
+    levelCompleted = false;
+    coveHintShown = false;
+    player.x = island.cx - 40;
+    player.y = island.cy + 55;
+    player.vx = 0;
+    player.vy = 0;
+    player.state = "idle";
+    keys.clear();
+
+    hiddenAreas.forEach((a) => {
+      a.found = false;
+    });
+    inventory.items = [];
+    puzzle.solved = false;
+    puzzle.values = [1, 3, 2];
+    lockedLocations.forEach((loc) => {
+      loc.unlocked = false;
+    });
+    clueBanner.timer = 0;
+    if (victoryModalEl) victoryModalEl.classList.add("hidden");
+    setInventoryOpen(false);
+    setPuzzleOpen(false);
+    updateClueCounter();
+  }
+
+  if (playAgainBtn) {
+    playAgainBtn.addEventListener("click", resetLevel1);
   }
 
   // Active clue banner state
@@ -609,6 +668,8 @@
     if (clueBanner.timer > 0) {
       clueBanner.timer = Math.max(0, clueBanner.timer - dt);
     }
+
+    checkLevelCompletion();
   }
 
   // Build solid colliders from environmental props
