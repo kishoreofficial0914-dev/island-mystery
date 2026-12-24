@@ -78,6 +78,9 @@
         const wasFound = nearby.found;
         nearby.found = true;
         inventory.add(nearby);
+        if (!wasFound) {
+          addScore(100);
+        }
         updateClueCounter();
 
         clueBanner.title = wasFound
@@ -276,6 +279,7 @@
       if (correct) {
         puzzle.solved = true;
         inventory.add(puzzle.reward);
+        addScore(250);
         setPuzzleOpen(false);
         clueBanner.title = "Puzzle Solved: Bonus Clue Found!";
         clueBanner.text = `${puzzle.reward.icon} ${puzzle.reward.type}: ${puzzle.reward.clue}`;
@@ -462,7 +466,10 @@
     nextLevelBtn.addEventListener("click", startLevel2);
   }
   if (retryLevel2Btn) {
-    retryLevel2Btn.addEventListener("click", startLevel2);
+    retryLevel2Btn.addEventListener("click", () => {
+      restartedCurrentLevel = true;
+      startLevel2();
+    });
   }
 
   function checkLevelCompletion() {
@@ -476,6 +483,12 @@
       if (allCluesFound && puzzle.solved) {
         levelCompleted = true;
         keys.clear();
+        if (!restartedCurrentLevel) {
+          addScore(300); // No-restart bonus
+        }
+        if (currentLevel === 2) {
+          addScore(Math.max(0, Math.ceil(level2Timer)) * 10); // Time efficiency bonus
+        }
         if (victoryTitleEl) {
           victoryTitleEl.textContent =
             currentLevel === 1 ? "Level 1 Complete!" : "Level 2 Complete!";
@@ -496,6 +509,7 @@
   }
 
   function resetLevel1() {
+    restartedCurrentLevel = true;
     levelCompleted = false;
     coveHintShown = false;
     player.x = island.cx - 40;
@@ -523,6 +537,18 @@
 
   if (playAgainBtn) {
     playAgainBtn.addEventListener("click", resetLevel1);
+  }
+
+  // Scoring system
+  let score = 0;
+  let restartedCurrentLevel = false;
+  const scoreDisplayEl = document.getElementById("scoreDisplay");
+
+  function addScore(points) {
+    score += points;
+    if (scoreDisplayEl) {
+      scoreDisplayEl.textContent = `Score: ${score}`;
+    }
   }
 
   // Active clue banner state
@@ -655,6 +681,7 @@
       );
       if (ready) {
         loc.unlocked = true;
+        addScore(150);
         clueBanner.title = `Location Unlocked: ${loc.name}!`;
         clueBanner.text = "The ancient seal has faded — the area is now accessible.";
         clueBanner.timer = 5.0;
