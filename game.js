@@ -326,6 +326,16 @@
     { baseX: 350, y: 315, w: 62, h: 24, amp: 44, speed: 1.55, phase: 1.6, x: 350, prevX: 350 },
   ];
 
+  // Movable object hiding the Broken Artifact clue in Level 2
+  const movableCrate = {
+    x: 342,
+    y: 196,
+    r: 18,
+    homeX: 342,
+    homeY: 196,
+    revealed: false,
+  };
+
   const movingObstacles = [
     { x: 410, y: 225, minX: 300, maxX: 520, speed: 88, dir: 1, r: 16 },
     { x: 560, y: 348, minX: 440, maxX: 650, speed: 105, dir: -1, r: 15 },
@@ -346,6 +356,9 @@
     levelFailed = false;
     level2Timer = LEVEL2_TIME_LIMIT;
     coveHintShown = false;
+    movableCrate.x = movableCrate.homeX;
+    movableCrate.y = movableCrate.homeY;
+    movableCrate.revealed = false;
     if (timeoutModalEl) timeoutModalEl.classList.add("hidden");
     updateTimerDisplay();
     player.x = island.cx - 40;
@@ -607,6 +620,9 @@
     let closest = null;
     let bestDist = Infinity;
     for (const area of hiddenAreas) {
+      if (currentLevel === 2 && area.id === "artifact" && !movableCrate.revealed) {
+        continue;
+      }
       const d = Math.hypot(player.x - area.x, player.y - area.y);
       if (d < area.r + 34 && d < bestDist) {
         bestDist = d;
@@ -879,6 +895,21 @@
       }
 
       changingPathway.open = Math.floor(elapsed / changingPathway.cycle) % 2 === 0;
+
+      // Pushable heavy crate hiding the Broken Artifact clue
+      const cdx = movableCrate.x - player.x;
+      const cdy = movableCrate.y - player.y;
+      const cdist = Math.hypot(cdx, cdy);
+      const minPush = movableCrate.r + player.radius * 0.75;
+      if (cdist < minPush && cdist > 0.001) {
+        const push = (minPush - cdist) * 0.55;
+        movableCrate.x += (cdx / cdist) * push;
+        movableCrate.y += (cdy / cdist) * push;
+        player.x -= (cdx / cdist) * (minPush - cdist - push);
+        player.y -= (cdy / cdist) * (minPush - cdist - push);
+      }
+      movableCrate.revealed =
+        Math.hypot(movableCrate.x - movableCrate.homeX, movableCrate.y - movableCrate.homeY) > 22;
     }
 
     checkLevelCompletion();
@@ -1865,6 +1896,37 @@
         ctx.stroke();
         ctx.restore();
       }
+
+      // Movable wooden crate concealing the Broken Artifact
+      ctx.save();
+      ctx.translate(movableCrate.x, movableCrate.y);
+      ctx.fillStyle = "rgba(0, 0, 0, 0.25)";
+      ctx.beginPath();
+      ctx.ellipse(0, 10, 19, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#8a5a32";
+      ctx.strokeStyle = movableCrate.revealed ? "#9ff7ec" : "#f4c95d";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-16, -14, 32, 26, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(-16, -1);
+      ctx.lineTo(16, -1);
+      ctx.moveTo(0, -14);
+      ctx.lineTo(0, 12);
+      ctx.stroke();
+
+      if (!movableCrate.revealed) {
+        ctx.fillStyle = "#f4c95d";
+        ctx.font = "700 9.5px 'Segoe UI', system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("PUSH", 0, -20);
+      }
+      ctx.restore();
     }
 
     drawFirefliesAndAtmosphere();
