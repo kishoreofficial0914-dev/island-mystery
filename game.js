@@ -222,17 +222,20 @@
       player.vy *= clamp;
     }
 
-    // Apply movement & keep inside walkable island ellipse
+    // Apply movement & resolve collisions
     const nextX = player.x + player.vx * dt;
     const nextY = player.y + player.vy * dt;
-    const normX = (nextX - island.cx) / (island.rx - 32);
-    const normY = (nextY - island.cy) / (island.ry - 26);
+    player.x = nextX;
+    player.y = nextY;
+
+    resolveCollisions();
+
+    // Keep inside walkable island ellipse
+    const normX = (player.x - island.cx) / (island.rx - 32);
+    const normY = (player.y - island.cy) / (island.ry - 26);
     const dist = Math.hypot(normX, normY);
 
-    if (dist <= 1) {
-      player.x = nextX;
-      player.y = nextY;
-    } else {
+    if (dist > 1) {
       player.x = island.cx + (normX / dist) * (island.rx - 32);
       player.y = island.cy + (normY / dist) * (island.ry - 26);
     }
@@ -276,6 +279,63 @@
     for (const f of fireflies) {
       f.y = f.baseY + Math.sin(elapsed * f.speed + f.phase) * 10;
       f.x += Math.cos(elapsed * 0.4 + f.phase) * 6 * dt;
+    }
+  }
+
+  // Build solid colliders from environmental props
+  const circleColliders = [
+    ...palms.map((p) => ({ x: p.x, y: p.y - 2, r: 10 * p.scale })),
+    ...forestTrees.map((t) => ({ x: t.x, y: t.y - 2, r: 11 * t.scale })),
+    ...rocks.map((r) => ({ x: r.x, y: r.y, r: Math.max(r.rx, r.ry) * 0.78 })),
+  ];
+
+  const rectColliders = [
+    // Abandoned huts (solid wall footprints)
+    ...huts.map((h) => ({ x: h.x - 30, y: h.y - 16, w: 60, h: 28 })),
+    // Ancient obelisk pedestal
+    { x: island.cx - 24, y: island.cy - 34, w: 48, h: 18 },
+  ];
+
+  function resolveCollisions() {
+    const pr = player.radius * 0.75; // Player foot collision radius
+
+    for (let pass = 0; pass < 2; pass++) {
+      // Circle vs Circle (trees & rocks)
+      for (const c of circleColliders) {
+        const dx = player.x - c.x;
+        const dy = player.y - c.y;
+        const minDist = pr + c.r;
+        const dist = Math.hypot(dx, dy);
+
+        if (dist < minDist && dist > 0.0001) {
+          const push = minDist - dist;
+          player.x += (dx / dist) * push;
+          player.y += (dy / dist) * push;
+        }
+      }
+
+      // Circle vs AABB (huts & obelisk)
+      for (const rect of rectColliders) {
+        const closestX = Math.max(rect.x, Math.min(player.x, rect.x + rect.w));
+        const closestY = Math.max(rect.y, Math.min(player.y, rect.y + rect.h));
+        const dx = player.x - closestX;
+        const dy = player.y - closestY;
+        const distSq = dx * dx + dy * dy;
+
+        if (distSq < pr * pr) {
+          const dist = Math.sqrt(distSq);
+          if (dist > 0.0001) {
+            const push = pr - dist;
+            player.x += (dx / dist) * push;
+            player.y += (dy / dist) * push;
+          } else {
+            // Inside rect fallback: push out along nearest vertical edge
+            const distTop = Math.abs(player.y - rect.y);
+            const distBottom = Math.abs(rect.y + rect.h - player.y);
+            player.y = distTop < distBottom ? rect.y - pr : rect.y + rect.h + pr;
+          }
+        }
+      }
     }
   }
 
