@@ -491,7 +491,11 @@
         }
         if (victoryTitleEl) {
           victoryTitleEl.textContent =
-            currentLevel === 1 ? "Level 1 Complete!" : "Level 2 Complete!";
+            currentLevel === 1 ? "Level 1 Complete!" : "Island Mystery Solved!";
+        }
+        const victoryScoreEl = document.getElementById("victoryScoreText");
+        if (victoryScoreEl) {
+          victoryScoreEl.textContent = `Final Score: ${score} pts`;
         }
         if (nextLevelBtn) {
           nextLevelBtn.style.display = currentLevel === 1 ? "inline-flex" : "none";
