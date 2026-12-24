@@ -539,6 +539,32 @@
     playAgainBtn.addEventListener("click", resetLevel1);
   }
 
+  // Pause & Restart HUD controls
+  let isPaused = false;
+  const pauseBtn = document.getElementById("pauseBtn");
+  const restartBtn = document.getElementById("restartBtn");
+
+  if (pauseBtn) {
+    pauseBtn.addEventListener("click", () => {
+      if (levelCompleted || levelFailed) return;
+      isPaused = !isPaused;
+      pauseBtn.textContent = isPaused ? "Resume" : "Pause";
+      if (isPaused) keys.clear();
+    });
+  }
+  if (restartBtn) {
+    restartBtn.addEventListener("click", () => {
+      isPaused = false;
+      if (pauseBtn) pauseBtn.textContent = "Pause";
+      restartedCurrentLevel = true;
+      if (currentLevel === 2) {
+        startLevel2();
+      } else {
+        resetLevel1();
+      }
+    });
+  }
+
   // Scoring system
   let score = 0;
   let restartedCurrentLevel = false;
@@ -693,11 +719,12 @@
     checkLocationUnlocks();
     const { found, total } = inventory.getProgress();
     if (clueCounterEl) {
+      const { percent } = inventory.getProgress();
       const tag = currentLevel === 1 ? "Level 1" : "Level 2";
       clueCounterEl.textContent =
         found === total
-          ? `${tag} · Clues: ${found} / ${total} · Final Area Open!`
-          : `${tag} · Clues: ${found} / ${total}`;
+          ? `${tag} · Clues: ${found} / ${total} · ${percent}%`
+          : `${tag} · Clues: ${found} / ${total} · ${percent}%`;
     }
     renderClueHud();
     if (inventory.isOpen) {
@@ -763,6 +790,7 @@
   let lastTime = performance.now();
 
   function update(dt) {
+    if (isPaused) return;
     elapsed += dt;
 
     let inputX = 0;
