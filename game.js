@@ -72,6 +72,7 @@
         }
         const wasFound = nearby.found;
         nearby.found = true;
+        inventory.add(nearby);
         updateClueCounter();
 
         clueBanner.title = wasFound
@@ -85,6 +86,17 @@
 
   window.addEventListener("keydown", (e) => {
     const code = e.code;
+    if (code === "KeyI" || code === "Tab") {
+      e.preventDefault();
+      setInventoryOpen(!inventory.isOpen);
+      return;
+    }
+    if (code === "Escape" && inventory.isOpen) {
+      setInventoryOpen(false);
+      return;
+    }
+    if (inventory.isOpen) return;
+
     if (moveKeys.includes(code)) {
       e.preventDefault();
       keys.add(code);
@@ -184,6 +196,32 @@
     },
   ];
 
+  // Inventory system storing collected clues
+  const inventory = {
+    items: [], // Array of collected clue objects in discovery order
+    isOpen: false,
+    add(area) {
+      if (!this.items.some((item) => item.id === area.id)) {
+        this.items.push({
+          id: area.id,
+          type: area.type,
+          icon: area.icon,
+          name: area.name,
+          clue: area.clue,
+        });
+      }
+    },
+    getProgress() {
+      const total = hiddenAreas.length;
+      const found = this.items.length;
+      return {
+        found,
+        total,
+        percent: Math.round((found / total) * 100),
+      };
+    },
+  };
+
   // Active clue banner state
   const clueBanner = {
     title: "",
@@ -192,6 +230,72 @@
   };
   const clueCounterEl = document.getElementById("clueCounter");
   const clueHudEl = document.getElementById("clueHud");
+  const inventoryModalEl = document.getElementById("inventoryModal");
+  const inventoryToggleBtn = document.getElementById("inventoryToggleBtn");
+  const inventoryCloseBtn = document.getElementById("inventoryCloseBtn");
+  const inventoryListEl = document.getElementById("inventoryList");
+  const inventoryProgressTextEl = document.getElementById("inventoryProgressText");
+  const inventoryProgressFillEl = document.getElementById("inventoryProgressFill");
+
+  function renderInventory() {
+    if (!inventoryListEl) return;
+    const { found, total, percent } = inventory.getProgress();
+    if (inventoryProgressTextEl) {
+      inventoryProgressTextEl.textContent =
+        found === total
+          ? `All ${total} clues discovered (100%) — Mystery Ready!`
+          : `${found} of ${total} clues discovered (${percent}%)`;
+    }
+    if (inventoryProgressFillEl) {
+      inventoryProgressFillEl.style.width = `${percent}%`;
+    }
+
+    inventoryListEl.innerHTML = hiddenAreas
+      .map((area) => {
+        if (area.found) {
+          return `
+            <li class="inventory-item">
+              <span class="inventory-item-icon" aria-hidden="true">${area.icon}</span>
+              <div>
+                <div class="inventory-item-title">${area.type} · ${area.name}</div>
+                <div class="inventory-item-desc">${area.clue}</div>
+              </div>
+            </li>`;
+        }
+        return `
+          <li class="inventory-item locked">
+            <span class="inventory-item-icon" aria-hidden="true">?</span>
+            <div>
+              <div class="inventory-item-title">Undiscovered Clue</div>
+              <div class="inventory-item-desc">Explore the island and press [E] near suspicious spots.</div>
+            </div>
+          </li>`;
+      })
+      .join("");
+  }
+
+  function setInventoryOpen(open) {
+    inventory.isOpen = open;
+    if (inventoryModalEl) {
+      inventoryModalEl.classList.toggle("hidden", !open);
+    }
+    if (open) {
+      keys.clear();
+      renderInventory();
+    }
+  }
+
+  if (inventoryToggleBtn) {
+    inventoryToggleBtn.addEventListener("click", () => setInventoryOpen(!inventory.isOpen));
+  }
+  if (inventoryCloseBtn) {
+    inventoryCloseBtn.addEventListener("click", () => setInventoryOpen(false));
+  }
+  if (inventoryModalEl) {
+    inventoryModalEl.addEventListener("click", (e) => {
+      if (e.target === inventoryModalEl) setInventoryOpen(false);
+    });
+  }
 
   function renderClueHud() {
     if (!clueHudEl) return;
@@ -223,14 +327,17 @@
   }
 
   function updateClueCounter() {
-    const foundCount = hiddenAreas.filter((a) => a.found).length;
+    const { found, total } = inventory.getProgress();
     if (clueCounterEl) {
       clueCounterEl.textContent =
-        foundCount === hiddenAreas.length
-          ? `Clues: ${foundCount} / ${hiddenAreas.length} · All Found!`
-          : `Clues: ${foundCount} / ${hiddenAreas.length}`;
+        found === total
+          ? `Clues: ${found} / ${total} · All Found!`
+          : `Clues: ${found} / ${total}`;
     }
     renderClueHud();
+    if (inventory.isOpen) {
+      renderInventory();
+    }
   }
 
   updateClueCounter();

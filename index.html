@@ -14,14 +14,34 @@
         <span class="phase-tag" id="clueCounter">Clues: 0 / 5</span>
       </div>
       <div class="controls-hint">
-        Move: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>Arrows</kbd>
+        Move: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>
         &nbsp;·&nbsp;
-        Investigate: <kbd>E</kbd> / <kbd>Space</kbd>
+        Investigate: <kbd>E</kbd>
+        &nbsp;·&nbsp;
+        <button type="button" class="inventory-btn" id="inventoryToggleBtn">
+          Inventory <kbd>I</kbd>
+        </button>
       </div>
     </header>
 
     <div class="canvas-frame">
       <canvas id="gameCanvas" width="960" height="540" aria-label="Island Mystery 2D Game Canvas"></canvas>
+
+      <div class="inventory-modal hidden" id="inventoryModal" role="dialog" aria-modal="true" aria-labelledby="inventoryTitle">
+        <div class="inventory-card">
+          <div class="inventory-header">
+            <div>
+              <h2 id="inventoryTitle">Clue Inventory</h2>
+              <p class="inventory-subtitle" id="inventoryProgressText">0 of 5 clues discovered (0%)</p>
+            </div>
+            <button type="button" class="close-btn" id="inventoryCloseBtn" aria-label="Close inventory">✕</button>
+          </div>
+          <div class="progress-track" aria-hidden="true">
+            <div class="progress-fill" id="inventoryProgressFill"></div>
+          </div>
+          <ul class="inventory-list" id="inventoryList"></ul>
+        </div>
+      </div>
     </div>
 
     <section class="clue-hud" id="clueHud" aria-label="Collected Clues"></section>
