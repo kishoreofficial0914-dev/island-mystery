@@ -64,6 +64,22 @@
     if (player.state !== "investigating") {
       player.state = "investigating";
       player.investigateTimer = player.investigateDuration;
+
+      const nearby = getNearbyArea();
+      if (nearby) {
+        if (nearby.x !== player.x) {
+          player.facing = nearby.x > player.x ? 1 : -1;
+        }
+        const wasFound = nearby.found;
+        nearby.found = true;
+        updateClueCounter();
+
+        clueBanner.title = wasFound
+          ? `Revisited: ${nearby.name}`
+          : `Clue Discovered: ${nearby.name}`;
+        clueBanner.text = nearby.clue;
+        clueBanner.timer = 4.5;
+      }
     }
   }
 
@@ -109,13 +125,72 @@
     { x: 642, y: 282, flip: true, label: "East Hut" },
   ];
 
-  // Hidden investigation areas (subtle glints + proximity highlight)
+  // Hidden investigation areas (suspicious objects with clues)
   const hiddenAreas = [
-    { x: island.cx, y: island.cy - 28, r: 42, name: "Ancient Obelisk" },
-    { x: 342, y: 196, r: 30, name: "Mossy Stone Circle" },
-    { x: 604, y: 312, r: 28, name: "Hut Floorboards" },
-    { x: 238, y: 324, r: 28, name: "Half-Buried Crate" },
+    {
+      x: island.cx,
+      y: island.cy - 28,
+      r: 44,
+      name: "Ancient Obelisk",
+      clue: "Carved tide marks point to a hidden chamber beneath the center stone.",
+      found: false,
+    },
+    {
+      x: 342,
+      y: 196,
+      r: 34,
+      name: "Mossy Stone Circle",
+      clue: "A rusted compass lies in the moss—its needle locks onto the obelisk.",
+      found: false,
+    },
+    {
+      x: 604,
+      y: 312,
+      r: 34,
+      name: "Hut Floorboards",
+      clue: "A torn journal page mentions four stars aligning at high tide.",
+      found: false,
+    },
+    {
+      x: 238,
+      y: 324,
+      r: 34,
+      name: "Half-Buried Crate",
+      clue: "Inside sits a brass lantern etched with the island's missing crest.",
+      found: false,
+    },
   ];
+
+  // Active clue banner state
+  const clueBanner = {
+    title: "",
+    text: "",
+    timer: 0,
+  };
+  const clueCounterEl = document.getElementById("clueCounter");
+
+  function getNearbyArea() {
+    let closest = null;
+    let bestDist = Infinity;
+    for (const area of hiddenAreas) {
+      const d = Math.hypot(player.x - area.x, player.y - area.y);
+      if (d < area.r + 34 && d < bestDist) {
+        bestDist = d;
+        closest = area;
+      }
+    }
+    return closest;
+  }
+
+  function updateClueCounter() {
+    const foundCount = hiddenAreas.filter((a) => a.found).length;
+    if (clueCounterEl) {
+      clueCounterEl.textContent =
+        foundCount === hiddenAreas.length
+          ? `Clues: ${foundCount} / ${hiddenAreas.length} · All Found!`
+          : `Clues: ${foundCount} / ${hiddenAreas.length}`;
+    }
+  }
 
   const rocks = [
     { x: 405, y: 168, rx: 28, ry: 15, color: "#5e6f73" },
@@ -279,6 +354,10 @@
     for (const f of fireflies) {
       f.y = f.baseY + Math.sin(elapsed * f.speed + f.phase) * 10;
       f.x += Math.cos(elapsed * 0.4 + f.phase) * 6 * dt;
+    }
+
+    if (clueBanner.timer > 0) {
+      clueBanner.timer = Math.max(0, clueBanner.timer - dt);
     }
   }
 
@@ -478,28 +557,92 @@
     ctx.restore();
 
     // Subtle shimmering mystery glint on each hidden investigation area
+    const nearby = getNearbyArea();
     for (const area of hiddenAreas) {
-      const d = Math.hypot(player.x - area.x, player.y - area.y);
-      const near = d < area.r + 36;
+      const isNear = nearby === area;
       const pulse = 0.45 + 0.4 * Math.sin(elapsed * 3.2 + area.x * 0.05);
+      const ringColor = area.found ? "244, 201, 93" : "116, 240, 224";
 
-      if (near) {
+      if (isNear) {
         ctx.save();
-        ctx.strokeStyle = `rgba(116, 240, 224, ${0.35 + pulse * 0.45})`;
-        ctx.lineWidth = 1.8;
+        ctx.strokeStyle = `rgba(${ringColor}, ${0.4 + pulse * 0.45})`;
+        ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.ellipse(area.x, area.y + 4, area.r * 0.65, area.r * 0.34, 0, 0, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
       }
 
-      // Tiny sparkle glint
+      // Tiny sparkle glint (golden once found, cyan while undiscovered)
       const sx = area.x + Math.sin(elapsed * 1.8 + area.y) * 5;
       const sy = area.y - 4 + Math.cos(elapsed * 2.1 + area.x) * 3;
-      ctx.fillStyle = `rgba(180, 255, 244, ${near ? 0.85 : pulse * 0.65})`;
+      ctx.fillStyle = area.found
+        ? `rgba(244, 201, 93, ${isNear ? 0.9 : 0.45})`
+        : `rgba(180, 255, 244, ${isNear ? 0.95 : pulse * 0.7})`;
       ctx.beginPath();
-      ctx.arc(sx, sy, near ? 3 : 2, 0, Math.PI * 2);
+      ctx.arc(sx, sy, isNear ? 3.2 : 2.1, 0, Math.PI * 2);
       ctx.fill();
+    }
+  }
+
+  function drawClueUI() {
+    // Floating "[E] Investigate" prompt above nearby suspicious object
+    const nearby = getNearbyArea();
+    if (nearby && player.state !== "investigating") {
+      const px = nearby.x;
+      const py = nearby.y - 46 + Math.sin(elapsed * 4) * 2.5;
+      const label = nearby.found ? `[E] Review ${nearby.name}` : `[E] Investigate`;
+
+      ctx.save();
+      ctx.font = "600 12px 'Segoe UI', system-ui, sans-serif";
+      const tw = ctx.measureText(label).width;
+      const bw = tw + 18;
+      const bh = 24;
+
+      ctx.fillStyle = "rgba(8, 28, 38, 0.88)";
+      ctx.strokeStyle = nearby.found
+        ? "rgba(244, 201, 93, 0.7)"
+        : "rgba(116, 240, 224, 0.75)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(px - bw * 0.5, py - bh * 0.5, bw, bh, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = nearby.found ? "#f4c95d" : "#b8fff5";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, px, py + 0.5);
+      ctx.restore();
+    }
+
+    // Active clue discovery banner at bottom of canvas
+    if (clueBanner.timer > 0) {
+      const alpha = Math.min(1, clueBanner.timer / 0.5);
+      const bw = 540;
+      const bh = 62;
+      const bx = (LOGICAL_WIDTH - bw) * 0.5;
+      const by = LOGICAL_HEIGHT - bh - 18;
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = "rgba(7, 25, 35, 0.92)";
+      ctx.strokeStyle = "rgba(244, 201, 93, 0.75)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, bw, bh, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#f4c95d";
+      ctx.font = "700 13px 'Segoe UI', system-ui, sans-serif";
+      ctx.fillText(clueBanner.title, LOGICAL_WIDTH * 0.5, by + 22);
+
+      ctx.fillStyle = "#e9f5f3";
+      ctx.font = "400 12.5px 'Segoe UI', system-ui, sans-serif";
+      ctx.fillText(clueBanner.text, LOGICAL_WIDTH * 0.5, by + 44);
+      ctx.restore();
     }
   }
 
@@ -961,6 +1104,7 @@
     }
 
     drawFirefliesAndAtmosphere();
+    drawClueUI();
   }
 
   function gameLoop(now) {
