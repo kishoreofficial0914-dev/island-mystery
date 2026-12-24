@@ -65,6 +65,11 @@
       player.state = "investigating";
       player.investigateTimer = player.investigateDuration;
 
+      if (isNearPuzzle()) {
+        setPuzzleOpen(true);
+        return;
+      }
+
       const nearby = getNearbyArea();
       if (nearby) {
         if (nearby.x !== player.x) {
@@ -91,11 +96,12 @@
       setInventoryOpen(!inventory.isOpen);
       return;
     }
-    if (code === "Escape" && inventory.isOpen) {
+    if (code === "Escape" && (inventory.isOpen || puzzle.isOpen)) {
       setInventoryOpen(false);
+      setPuzzleOpen(false);
       return;
     }
-    if (inventory.isOpen) return;
+    if (inventory.isOpen || puzzle.isOpen) return;
 
     if (moveKeys.includes(code)) {
       e.preventDefault();
@@ -221,6 +227,91 @@
       };
     },
   };
+
+  // Environmental symbol puzzle pedestal
+  const RUNE_SYMBOLS = ["≈", "✦", "▲", "☾"];
+  const puzzle = {
+    x: 382,
+    y: 344,
+    r: 28,
+    values: [1, 3, 2], // starting dial indices
+    solution: [0, 1, 2], // ≈ (Tide), ✦ (Star), ▲ (Peak)
+    solved: false,
+    isOpen: false,
+    reward: {
+      id: "sunMedallion",
+      type: "Sun Medallion",
+      icon: "☼",
+      name: "Rune Dial Secret",
+      clue: "Unlocked from the Ancient Rune Dial! This bronze medallion reveals the island's final secret.",
+    },
+  };
+
+  const puzzleModalEl = document.getElementById("puzzleModal");
+  const puzzleCloseBtn = document.getElementById("puzzleCloseBtn");
+  const puzzleCheckBtn = document.getElementById("puzzleCheckBtn");
+  const puzzleFeedbackEl = document.getElementById("puzzleFeedback");
+  const dialBtns = Array.from(document.querySelectorAll(".dial-btn"));
+
+  function setPuzzleOpen(open) {
+    puzzle.isOpen = open;
+    if (puzzleModalEl) {
+      puzzleModalEl.classList.toggle("hidden", !open);
+    }
+    if (open) {
+      keys.clear();
+      dialBtns.forEach((btn, i) => {
+        btn.textContent = RUNE_SYMBOLS[puzzle.values[i]];
+      });
+      if (puzzleFeedbackEl) {
+        puzzleFeedbackEl.textContent = puzzle.solved
+          ? "Puzzle solved! The Sun Medallion is in your inventory."
+          : "Click each stone dial to align the hidden symbol combination.";
+      }
+    }
+  }
+
+  dialBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (puzzle.solved) return;
+      const idx = Number(btn.dataset.index);
+      puzzle.values[idx] = (puzzle.values[idx] + 1) % RUNE_SYMBOLS.length;
+      btn.textContent = RUNE_SYMBOLS[puzzle.values[idx]];
+    });
+  });
+
+  if (puzzleCloseBtn) {
+    puzzleCloseBtn.addEventListener("click", () => setPuzzleOpen(false));
+  }
+  if (puzzleModalEl) {
+    puzzleModalEl.addEventListener("click", (e) => {
+      if (e.target === puzzleModalEl) setPuzzleOpen(false);
+    });
+  }
+  if (puzzleCheckBtn) {
+    puzzleCheckBtn.addEventListener("click", () => {
+      if (puzzle.solved) {
+        setPuzzleOpen(false);
+        return;
+      }
+      const correct = puzzle.solution.every((val, i) => puzzle.values[i] === val);
+      if (correct) {
+        puzzle.solved = true;
+        inventory.add(puzzle.reward);
+        setPuzzleOpen(false);
+        clueBanner.title = "Puzzle Solved: Bonus Clue Found!";
+        clueBanner.text = `${puzzle.reward.icon} ${puzzle.reward.type}: ${puzzle.reward.clue}`;
+        clueBanner.timer = 5.5;
+        updateClueCounter();
+      } else if (puzzleFeedbackEl) {
+        puzzleFeedbackEl.textContent = "The stones rumble softly—try another combination.";
+      }
+    });
+  }
+
+  function isNearPuzzle() {
+    return Math.hypot(player.x - puzzle.x, player.y - puzzle.y) < puzzle.r + 34;
+  }
 
   // Active clue banner state
   const clueBanner = {
@@ -804,6 +895,32 @@
     ctx.fill();
     ctx.restore();
 
+    // Ancient Rune Dial puzzle pedestal
+    ctx.save();
+    ctx.translate(puzzle.x, puzzle.y);
+    ctx.fillStyle = "rgba(0, 0, 0, 0.28)";
+    ctx.beginPath();
+    ctx.ellipse(0, 8, 22, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = puzzle.solved ? "#4f6b64" : "#5e6d70";
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 19, 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = puzzle.solved
+      ? "rgba(244, 201, 93, 0.9)"
+      : `rgba(116, 240, 224, ${0.5 + Math.sin(elapsed * 3) * 0.25})`;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = puzzle.solved ? "#f4c95d" : "#b8fff5";
+    ctx.font = "700 12px 'Segoe UI', system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(puzzle.solved ? "☼" : "≈✦▲", 0, 0.5);
+    ctx.restore();
+
     // Draw locked/unlocked location gates & seals
     for (const loc of lockedLocations) {
       ctx.save();
@@ -886,6 +1003,30 @@
   }
 
   function drawClueUI() {
+    // Floating prompt above Rune Dial puzzle
+    if (isNearPuzzle() && !puzzle.isOpen && player.state !== "investigating") {
+      const py = puzzle.y - 34 + Math.sin(elapsed * 4) * 2.5;
+      const label = puzzle.solved ? "[E] Rune Dial (Solved)" : "[E] Solve Rune Puzzle";
+      ctx.save();
+      ctx.font = "600 12px 'Segoe UI', system-ui, sans-serif";
+      const tw = ctx.measureText(label).width;
+      const bw = tw + 18;
+      ctx.fillStyle = "rgba(8, 28, 38, 0.88)";
+      ctx.strokeStyle = puzzle.solved
+        ? "rgba(244, 201, 93, 0.7)"
+        : "rgba(116, 240, 224, 0.8)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(puzzle.x - bw * 0.5, py - 12, bw, 24, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = puzzle.solved ? "#f4c95d" : "#b8fff5";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, puzzle.x, py + 0.5);
+      ctx.restore();
+    }
+
     // Floating "[E] Investigate" prompt above nearby suspicious object
     const nearby = getNearbyArea();
     if (nearby && player.state !== "investigating") {

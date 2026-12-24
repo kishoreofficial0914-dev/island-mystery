@@ -306,3 +306,45 @@ canvas {
   margin-top: 2px;
   line-height: 1.35;
 }
+
+.puzzle-card {
+  width: min(100%, 400px);
+  text-align: center;
+}
+
+.dial-row {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  margin: 10px 0 4px;
+}
+
+.dial-btn {
+  width: 64px;
+  height: 64px;
+  border-radius: 12px;
+  border: 2px solid rgba(116, 240, 224, 0.5);
+  background: rgba(16, 48, 64, 0.9);
+  color: #9ff7ec;
+  font-size: 1.8rem;
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.dial-btn:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+  box-shadow: 0 0 14px rgba(244, 201, 93, 0.3);
+}
+
+.puzzle-feedback {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  min-height: 1.2em;
+}
+
+.puzzle-submit {
+  justify-content: center;
+  padding: 8px 14px;
+  font-size: 0.84rem;
+}

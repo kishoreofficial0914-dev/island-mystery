@@ -42,6 +42,25 @@
           <ul class="inventory-list" id="inventoryList"></ul>
         </div>
       </div>
+
+      <div class="inventory-modal hidden" id="puzzleModal" role="dialog" aria-modal="true" aria-labelledby="puzzleTitle">
+        <div class="inventory-card puzzle-card">
+          <div class="inventory-header">
+            <div>
+              <h2 id="puzzleTitle">Ancient Rune Dial</h2>
+              <p class="inventory-subtitle">“First the Tide, then the Star, last the Peak.”</p>
+            </div>
+            <button type="button" class="close-btn" id="puzzleCloseBtn" aria-label="Close puzzle">✕</button>
+          </div>
+          <div class="dial-row" id="puzzleDials">
+            <button type="button" class="dial-btn" data-index="0">✦</button>
+            <button type="button" class="dial-btn" data-index="1">☾</button>
+            <button type="button" class="dial-btn" data-index="2">▲</button>
+          </div>
+          <p class="puzzle-feedback" id="puzzleFeedback">Click each stone dial to align the hidden symbol combination.</p>
+          <button type="button" class="inventory-btn puzzle-submit" id="puzzleCheckBtn">Check Combination</button>
+        </div>
+      </div>
     </div>
 
     <section class="clue-hud" id="clueHud" aria-label="Collected Clues"></section>
