@@ -143,7 +143,7 @@
     { x: 642, y: 282, flip: true, label: "East Hut" },
   ];
 
-  // Hidden investigation areas (5 distinct collectible clue types)
+  // Level 1: 3 beginner-friendly hidden clues
   const hiddenAreas = [
     {
       id: "symbol",
@@ -153,18 +153,7 @@
       y: island.cy - 28,
       r: 44,
       name: "Ancient Obelisk",
-      clue: "Glowing tide runes point to a hidden chamber beneath the center stone.",
-      found: false,
-    },
-    {
-      id: "artifact",
-      type: "Broken Artifact",
-      icon: "🏺",
-      x: 342,
-      y: 196,
-      r: 34,
-      name: "Mossy Stone Circle",
-      clue: "A shattered relic shard etched with stars lies half-buried in the moss.",
+      clue: "Glowing tide runes point to the Sunken Cove on the eastern shore.",
       found: false,
     },
     {
@@ -175,7 +164,7 @@
       y: 312,
       r: 34,
       name: "Hut Floorboards",
-      clue: "A faded journal page reads: 'Follow the shoreline prints at high tide.'",
+      clue: "A faded note reads: 'Tide, Star, then Peak opens the stone dial.'",
       found: false,
     },
     {
@@ -186,18 +175,7 @@
       y: 324,
       r: 34,
       name: "Half-Buried Crate",
-      clue: "A salt-stained island map marks the obelisk with a golden crest.",
-      found: false,
-    },
-    {
-      id: "footprints",
-      type: "Footprints",
-      icon: "👣",
-      x: 540,
-      y: 382,
-      r: 32,
-      name: "Shoreline Trail",
-      clue: "Fresh boot prints emerge from the surf and lead straight toward the east hut.",
+      clue: "A salt-stained island map marks the Sunken Cove entrance.",
       found: false,
     },
   ];
@@ -417,29 +395,18 @@
     return closest;
   }
 
-  // Locked island locations that open once specific clues are collected
+  // Level 1: 1 locked location that opens once all 3 clues are collected
   const lockedLocations = [
     {
       id: "sunkenCove",
       name: "Sunken Cove",
-      required: ["note", "footprints"],
+      required: ["symbol", "note", "map"],
       unlocked: false,
       x: 685,
       y: 312,
       w: 58,
       h: 42,
-      hint: "Requires: Mysterious Note & Footprints",
-    },
-    {
-      id: "obeliskChamber",
-      name: "Obelisk Sanctum",
-      required: ["symbol", "artifact", "map"],
-      unlocked: false,
-      x: island.cx,
-      y: 184,
-      w: 84,
-      h: 34,
-      hint: "Requires: Hidden Symbol, Broken Artifact & Ancient Map",
+      hint: "Requires: Hidden Symbol, Mysterious Note & Ancient Map",
     },
   ];
 
@@ -464,8 +431,8 @@
     if (clueCounterEl) {
       clueCounterEl.textContent =
         found === total
-          ? `Clues: ${found} / ${total} · All Found!`
-          : `Clues: ${found} / ${total}`;
+          ? `Level 1 · Clues: ${found} / ${total} · Cove Open!`
+          : `Level 1 · Clues: ${found} / ${total}`;
     }
     renderClueHud();
     if (inventory.isOpen) {
