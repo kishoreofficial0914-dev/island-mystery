@@ -520,9 +520,15 @@
   }
 
   function resetLevel1() {
+    currentLevel = 1;
     restartedCurrentLevel = true;
     levelCompleted = false;
+    levelFailed = false;
     coveHintShown = false;
+    updateTimerDisplay();
+    if (timeoutModalEl) timeoutModalEl.classList.add("hidden");
+    const hud = document.getElementById("clueHud");
+    if (hud) hud.style.gridTemplateColumns = "repeat(3, 1fr)";
     player.x = island.cx - 40;
     player.y = island.cy + 55;
     player.vx = 0;
@@ -535,7 +541,12 @@
     });
     inventory.items = [];
     puzzle.solved = false;
+    puzzle.solution = [0, 1, 2];
     puzzle.values = [1, 3, 2];
+    const subtitle = document.querySelector("#puzzleModal .inventory-subtitle");
+    if (subtitle) {
+      subtitle.textContent = "“First the Tide, then the Star, last the Peak.”";
+    }
     lockedLocations.forEach((loc) => {
       loc.unlocked = false;
     });
