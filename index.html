@@ -12,6 +12,7 @@
       <div class="title-group">
         <h1>ISLAND MYSTERY</h1>
         <span class="phase-tag" id="clueCounter">Level 1 · Clues: 0 / 3</span>
+        <span class="phase-tag" id="levelTimer" style="display:none; color:#f4c95d; font-weight:700;">⏱ 01:30</span>
       </div>
       <div class="controls-hint">
         Move: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>
@@ -76,6 +77,17 @@
           </ul>
           <button type="button" class="inventory-btn puzzle-submit" id="nextLevelBtn">Continue to Level 2 →</button>
           <button type="button" class="inventory-btn puzzle-submit" id="playAgainBtn" style="background:transparent;">Play Level 1 Again</button>
+        </div>
+      </div>
+
+      <div class="inventory-modal hidden" id="timeoutModal" role="dialog" aria-modal="true" aria-labelledby="timeoutTitle">
+        <div class="inventory-card puzzle-card">
+          <h2 id="timeoutTitle" style="color:#f4a261;">Time's Up!</h2>
+          <p class="inventory-subtitle">The tide swallowed the shifting pathways.</p>
+          <p class="inventory-item-desc">
+            You ran out of time before unlocking the Sunken Temple. Try again and plan your route around the moving boulders and sealed bridge!
+          </p>
+          <button type="button" class="inventory-btn puzzle-submit" id="retryLevel2Btn">Retry Level 2</button>
         </div>
       </div>
     </div>

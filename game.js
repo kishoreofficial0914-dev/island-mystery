@@ -101,7 +101,7 @@
       setPuzzleOpen(false);
       return;
     }
-    if (inventory.isOpen || puzzle.isOpen || levelCompleted) return;
+    if (inventory.isOpen || puzzle.isOpen || levelCompleted || levelFailed) return;
 
     if (moveKeys.includes(code)) {
       e.preventDefault();
@@ -294,11 +294,31 @@
   // Level state (1 = Beginner Island, 2 = Shifting Island)
   let currentLevel = 1;
   let levelCompleted = false;
+  let levelFailed = false;
   let coveHintShown = false;
+  const LEVEL2_TIME_LIMIT = 90; // seconds
+  let level2Timer = LEVEL2_TIME_LIMIT;
+  const levelTimerEl = document.getElementById("levelTimer");
+  const timeoutModalEl = document.getElementById("timeoutModal");
+  const retryLevel2Btn = document.getElementById("retryLevel2Btn");
   const victoryModalEl = document.getElementById("victoryModal");
   const victoryTitleEl = document.getElementById("victoryTitle");
   const playAgainBtn = document.getElementById("playAgainBtn");
   const nextLevelBtn = document.getElementById("nextLevelBtn");
+
+  function updateTimerDisplay() {
+    if (!levelTimerEl) return;
+    if (currentLevel !== 2) {
+      levelTimerEl.style.display = "none";
+      return;
+    }
+    levelTimerEl.style.display = "inline";
+    const secs = Math.max(0, Math.ceil(level2Timer));
+    const m = String(Math.floor(secs / 60)).padStart(2, "0");
+    const s = String(secs % 60).padStart(2, "0");
+    levelTimerEl.textContent = `⏱ ${m}:${s}`;
+    levelTimerEl.style.color = secs <= 15 ? "#ff6b6b" : secs <= 30 ? "#f4a261" : "#f4c95d";
+  }
 
   // Level 2 dynamic hazards & mechanics
   const shiftingPlatforms = [
@@ -323,7 +343,11 @@
   function startLevel2() {
     currentLevel = 2;
     levelCompleted = false;
+    levelFailed = false;
+    level2Timer = LEVEL2_TIME_LIMIT;
     coveHintShown = false;
+    if (timeoutModalEl) timeoutModalEl.classList.add("hidden");
+    updateTimerDisplay();
     player.x = island.cx - 40;
     player.y = island.cy + 70;
     player.vx = 0;
@@ -423,6 +447,9 @@
 
   if (nextLevelBtn) {
     nextLevelBtn.addEventListener("click", startLevel2);
+  }
+  if (retryLevel2Btn) {
+    retryLevel2Btn.addEventListener("click", startLevel2);
   }
 
   function checkLevelCompletion() {
@@ -805,8 +832,19 @@
       clueBanner.timer = Math.max(0, clueBanner.timer - dt);
     }
 
-    // Update Level 2 dynamic mechanics
+    // Update Level 2 dynamic mechanics & countdown timer
     if (currentLevel === 2) {
+      if (!levelCompleted && !levelFailed) {
+        level2Timer = Math.max(0, level2Timer - dt);
+        updateTimerDisplay();
+        if (level2Timer <= 0) {
+          levelFailed = true;
+          keys.clear();
+          setInventoryOpen(false);
+          setPuzzleOpen(false);
+          if (timeoutModalEl) timeoutModalEl.classList.remove("hidden");
+        }
+      }
       for (const p of shiftingPlatforms) {
         p.prevX = p.x;
         p.x = p.baseX + Math.sin(elapsed * p.speed + p.phase) * p.amp;
