@@ -302,8 +302,8 @@
 
   // Level 2 dynamic hazards & mechanics
   const shiftingPlatforms = [
-    { baseX: 480, y: 268, w: 72, h: 28, amp: 58, speed: 1.25, phase: 0, x: 480 },
-    { baseX: 350, y: 315, w: 62, h: 24, amp: 44, speed: 1.55, phase: 1.6, x: 350 },
+    { baseX: 480, y: 268, w: 72, h: 28, amp: 58, speed: 1.25, phase: 0, x: 480, prevX: 480 },
+    { baseX: 350, y: 315, w: 62, h: 24, amp: 44, speed: 1.55, phase: 1.6, x: 350, prevX: 350 },
   ];
 
   const movingObstacles = [
@@ -808,7 +808,17 @@
     // Update Level 2 dynamic mechanics
     if (currentLevel === 2) {
       for (const p of shiftingPlatforms) {
+        p.prevX = p.x;
         p.x = p.baseX + Math.sin(elapsed * p.speed + p.phase) * p.amp;
+        const deltaX = p.x - p.prevX;
+
+        // Carry the player along when standing on a shifting stone platform
+        const onPlatform =
+          Math.abs(player.x - p.prevX) <= p.w * 0.5 &&
+          Math.abs(player.y - p.y) <= p.h * 0.5 + 4;
+        if (onPlatform) {
+          player.x += deltaX;
+        }
       }
 
       for (const obs of movingObstacles) {
@@ -868,7 +878,7 @@
         }
       }
 
-      // Circle vs AABB (huts, obelisk & currently locked location gates)
+      // Circle vs AABB (huts, obelisk, locked location gates & closed Level 2 pathways)
       const activeRects = [
         ...rectColliders,
         ...lockedLocations
@@ -880,6 +890,15 @@
             h: loc.h,
           })),
       ];
+
+      if (currentLevel === 2 && !changingPathway.open) {
+        activeRects.push({
+          x: changingPathway.x,
+          y: changingPathway.y,
+          w: changingPathway.w,
+          h: changingPathway.h,
+        });
+      }
 
       for (const rect of activeRects) {
         const closestX = Math.max(rect.x, Math.min(player.x, rect.x + rect.w));
@@ -1681,6 +1700,15 @@
       ctx.arc(facing * 27, -15, 5.5, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
+      ctx.fillStyle = changingPathway.open ? "#b8fff5" : "#ffd6a5";
+      ctx.font = "700 10px 'Segoe UI', system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(
+        changingPathway.open ? "BRIDGE OPEN" : "SEALED",
+        changingPathway.x + changingPathway.w * 0.5,
+        changingPathway.y + changingPathway.h * 0.5
+      );
       ctx.restore();
     } else {
       ctx.fillStyle = "#c45c36";
@@ -1758,6 +1786,15 @@
       );
       ctx.fill();
       ctx.stroke();
+      ctx.fillStyle = changingPathway.open ? "#b8fff5" : "#ffd6a5";
+      ctx.font = "700 10px 'Segoe UI', system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(
+        changingPathway.open ? "BRIDGE OPEN" : "SEALED",
+        changingPathway.x + changingPathway.w * 0.5,
+        changingPathway.y + changingPathway.h * 0.5
+      );
       ctx.restore();
 
       // Shifting stone platforms
