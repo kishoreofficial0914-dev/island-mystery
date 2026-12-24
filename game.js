@@ -83,31 +83,69 @@
 
   // Scenery props for the Island Mystery environment
   const palms = [
-    { x: 265, y: 215, scale: 1.0, phase: 0.2 },
-    { x: 315, y: 178, scale: 0.82, phase: 1.4 },
-    { x: 655, y: 185, scale: 0.96, phase: 2.1 },
-    { x: 705, y: 245, scale: 0.85, phase: 3.5 },
-    { x: 245, y: 345, scale: 0.9, phase: 4.3 },
-    { x: 695, y: 350, scale: 1.05, phase: 5.0 },
+    { x: 228, y: 248, scale: 0.96, phase: 0.2 },
+    { x: 256, y: 368, scale: 0.92, phase: 4.3 },
+    { x: 695, y: 365, scale: 1.02, phase: 5.0 },
+    { x: 738, y: 255, scale: 0.88, phase: 3.5 },
+    { x: 405, y: 408, scale: 0.82, phase: 1.1 },
+    { x: 562, y: 406, scale: 0.85, phase: 2.8 },
+  ];
+
+  // Denser inland forest trees (upper-left & upper-right groves)
+  const forestTrees = [
+    { x: 295, y: 175, scale: 0.95, tint: "#235432", phase: 0.4 },
+    { x: 335, y: 158, scale: 1.12, tint: "#2b663a", phase: 1.3 },
+    { x: 378, y: 170, scale: 0.92, tint: "#1f4b2d", phase: 2.2 },
+    { x: 590, y: 168, scale: 0.95, tint: "#225231", phase: 0.8 },
+    { x: 632, y: 154, scale: 1.14, tint: "#2a6439", phase: 1.9 },
+    { x: 672, y: 176, scale: 0.96, tint: "#1e492c", phase: 2.7 },
+    { x: 705, y: 205, scale: 0.86, tint: "#265a35", phase: 3.4 },
+    { x: 262, y: 208, scale: 0.88, tint: "#245733", phase: 4.0 },
+  ];
+
+  // Abandoned huts
+  const huts = [
+    { x: 325, y: 298, flip: false, label: "West Hut" },
+    { x: 642, y: 282, flip: true, label: "East Hut" },
+  ];
+
+  // Hidden investigation areas (subtle glints + proximity highlight)
+  const hiddenAreas = [
+    { x: island.cx, y: island.cy - 28, r: 42, name: "Ancient Obelisk" },
+    { x: 342, y: 196, r: 30, name: "Mossy Stone Circle" },
+    { x: 604, y: 312, r: 28, name: "Hut Floorboards" },
+    { x: 238, y: 324, r: 28, name: "Half-Buried Crate" },
   ];
 
   const rocks = [
-    { x: 390, y: 168, rx: 28, ry: 15, color: "#5e6f73" },
-    { x: 418, y: 174, rx: 18, ry: 11, color: "#4e5e62" },
-    { x: 585, y: 170, rx: 22, ry: 13, color: "#5c6d70" },
-    { x: 210, y: 285, rx: 20, ry: 12, color: "#56686c" },
-    { x: 745, y: 295, rx: 24, ry: 13, color: "#526367" },
-    { x: 575, y: 382, rx: 16, ry: 9, color: "#68787b" },
+    { x: 405, y: 168, rx: 28, ry: 15, color: "#5e6f73" },
+    { x: 432, y: 174, rx: 18, ry: 11, color: "#4e5e62" },
+    { x: 562, y: 170, rx: 22, ry: 13, color: "#5c6d70" },
+    { x: 196, y: 288, rx: 20, ry: 12, color: "#56686c" },
+    { x: 760, y: 295, rx: 24, ry: 13, color: "#526367" },
+    { x: 590, y: 392, rx: 16, ry: 9, color: "#68787b" },
+    { x: 358, y: 394, rx: 14, ry: 8, color: "#6b7b7e" },
+    { x: 722, y: 332, rx: 15, ry: 9, color: "#596a6e" },
   ];
 
   const bushes = [
-    { x: 340, y: 205, r: 16 },
-    { x: 358, y: 210, r: 13 },
-    { x: 615, y: 212, r: 17 },
-    { x: 635, y: 205, r: 12 },
-    { x: 295, y: 335, r: 15 },
-    { x: 640, y: 340, r: 16 },
-    { x: 658, y: 345, r: 12 },
+    { x: 365, y: 222, r: 15 },
+    { x: 382, y: 226, r: 12 },
+    { x: 588, y: 218, r: 16 },
+    { x: 608, y: 212, r: 12 },
+    { x: 288, y: 342, r: 14 },
+    { x: 678, y: 342, r: 15 },
+    { x: 695, y: 346, r: 11 },
+    { x: 446, y: 224, r: 11 },
+    { x: 518, y: 226, r: 11 },
+  ];
+
+  const beachDetails = [
+    { x: 245, y: 352, type: "starfish" },
+    { x: 676, y: 386, type: "starfish" },
+    { x: 315, y: 405, type: "shell" },
+    { x: 625, y: 406, type: "shell" },
+    { x: 742, y: 274, type: "shell" },
   ];
 
   // Mysterious floating fireflies / dust motes
@@ -301,15 +339,199 @@
     ctx.ellipse(cx, cy - 6, rx - 40, ry - 34, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Worn dirt clearing path leading from the dock toward the ancient ruin
-    ctx.fillStyle = "rgba(209, 178, 122, 0.45)";
+    // Worn dirt clearing path leading from the dock toward the ancient ruin & huts
+    ctx.fillStyle = "rgba(209, 178, 122, 0.48)";
     ctx.beginPath();
-    ctx.ellipse(cx, cy + 42, 34, 72, 0.08, 0, Math.PI * 2);
+    ctx.ellipse(cx, cy + 46, 32, 72, 0.08, 0, Math.PI * 2);
     ctx.fill();
 
+    // Central ruin clearing
     ctx.beginPath();
-    ctx.ellipse(cx, cy - 10, 56, 36, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, cy - 10, 62, 38, 0, 0, Math.PI * 2);
     ctx.fill();
+
+    // Side footpaths to the abandoned huts
+    ctx.save();
+    ctx.strokeStyle = "rgba(209, 178, 122, 0.36)";
+    ctx.lineWidth = 22;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(cx - 28, cy + 12);
+    ctx.quadraticCurveTo(cx - 95, cy + 28, 330, 312);
+    ctx.moveTo(cx + 28, cy + 6);
+    ctx.quadraticCurveTo(cx + 98, cy + 12, 635, 298);
+    ctx.stroke();
+    ctx.restore();
+
+    // Small beach details (shells & starfish)
+    for (const d of beachDetails) {
+      if (d.type === "starfish") {
+        ctx.fillStyle = "#e06c55";
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#f4977b";
+        ctx.beginPath();
+        ctx.arc(d.x - 1, d.y - 1, 2, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = "#f7ead0";
+        ctx.beginPath();
+        ctx.ellipse(d.x, d.y, 4, 2.5, 0.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
+  function drawHiddenAreas() {
+    // Mossy stone circle in the forest clearing
+    ctx.save();
+    ctx.strokeStyle = "rgba(125, 168, 152, 0.45)";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    ctx.ellipse(342, 196, 22, 12, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      ctx.fillStyle = "#6b7e78";
+      ctx.beginPath();
+      ctx.arc(342 + Math.cos(a) * 20, 196 + Math.sin(a) * 10, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Half-buried weathered crate on the west beach
+    ctx.save();
+    ctx.translate(238, 324);
+    ctx.rotate(-0.18);
+    ctx.fillStyle = "#6e4e32";
+    ctx.fillRect(-11, -7, 22, 14);
+    ctx.strokeStyle = "#47301d";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(-11, -7, 22, 14);
+    ctx.beginPath();
+    ctx.moveTo(-11, 0);
+    ctx.lineTo(11, 0);
+    ctx.stroke();
+    ctx.restore();
+
+    // Subtle shimmering mystery glint on each hidden investigation area
+    for (const area of hiddenAreas) {
+      const d = Math.hypot(player.x - area.x, player.y - area.y);
+      const near = d < area.r + 36;
+      const pulse = 0.45 + 0.4 * Math.sin(elapsed * 3.2 + area.x * 0.05);
+
+      if (near) {
+        ctx.save();
+        ctx.strokeStyle = `rgba(116, 240, 224, ${0.35 + pulse * 0.45})`;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.ellipse(area.x, area.y + 4, area.r * 0.65, area.r * 0.34, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Tiny sparkle glint
+      const sx = area.x + Math.sin(elapsed * 1.8 + area.y) * 5;
+      const sy = area.y - 4 + Math.cos(elapsed * 2.1 + area.x) * 3;
+      ctx.fillStyle = `rgba(180, 255, 244, ${near ? 0.85 : pulse * 0.65})`;
+      ctx.beginPath();
+      ctx.arc(sx, sy, near ? 3 : 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawAbandonedHut(hut) {
+    ctx.save();
+    ctx.translate(hut.x, hut.y);
+    if (hut.flip) ctx.scale(-1, 1);
+
+    // Shadow
+    ctx.fillStyle = "rgba(0, 0, 0, 0.28)";
+    ctx.beginPath();
+    ctx.ellipse(0, 14, 42, 16, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Weathered wooden walls
+    ctx.fillStyle = "#7d5939";
+    ctx.fillRect(-30, -24, 60, 36);
+    ctx.fillStyle = "#69482d";
+    for (let x = -22; x < 30; x += 10) {
+      ctx.fillRect(x, -24, 2, 36);
+    }
+
+    // Dark doorway
+    ctx.fillStyle = "#241911";
+    ctx.beginPath();
+    ctx.roundRect(-9, -8, 18, 20, [4, 4, 0, 0]);
+    ctx.fill();
+
+    // Cracked window
+    ctx.fillStyle = "#2c2218";
+    ctx.fillRect(14, -15, 10, 10);
+    ctx.strokeStyle = "#4d3522";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(14, -15, 10, 10);
+
+    // Slanted thatch roof
+    ctx.fillStyle = "#9c7e44";
+    ctx.beginPath();
+    ctx.moveTo(-40, -18);
+    ctx.lineTo(0, -48);
+    ctx.lineTo(40, -18);
+    ctx.closePath();
+    ctx.fill();
+
+    // Roof moss patches & highlight
+    ctx.fillStyle = "#b59656";
+    ctx.beginPath();
+    ctx.moveTo(-4, -45);
+    ctx.lineTo(36, -20);
+    ctx.lineTo(4, -20);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = "rgba(56, 110, 58, 0.55)";
+    ctx.beginPath();
+    ctx.ellipse(-16, -26, 10, 5, -0.35, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  function drawForestTree(tree) {
+    const sway = Math.sin(elapsed * 1.1 + tree.phase) * 2.5;
+    ctx.save();
+    ctx.translate(tree.x, tree.y);
+    ctx.scale(tree.scale, tree.scale);
+
+    // Ground shadow
+    ctx.fillStyle = "rgba(0, 0, 0, 0.22)";
+    ctx.beginPath();
+    ctx.ellipse(4, 6, 22, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Trunk
+    ctx.fillStyle = "#5c3e28";
+    ctx.fillRect(-5, -24, 10, 28);
+
+    // Layered leafy canopy
+    ctx.fillStyle = tree.tint;
+    ctx.beginPath();
+    ctx.arc(sway * 0.4 - 12, -30, 16, 0, Math.PI * 2);
+    ctx.arc(sway * 0.4 + 12, -30, 16, 0, Math.PI * 2);
+    ctx.arc(sway * 0.6, -42, 19, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Top highlight
+    ctx.fillStyle = "rgba(130, 198, 120, 0.28)";
+    ctx.beginPath();
+    ctx.arc(sway * 0.6 - 5, -47, 10, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
   }
 
   function drawDock() {
@@ -662,12 +884,15 @@
     drawOcean();
     drawIsland();
     drawDock();
+    drawHiddenAreas();
     drawRocksAndBushes();
 
-    // Simple depth ordering between obelisk, palms, and player
+    // Depth ordering between obelisk, huts, forest trees, palms, and player
     const drawables = [
       { y: island.cy - 28, draw: drawAncientObelisk },
       { y: player.y, draw: drawPlayer },
+      ...huts.map((h) => ({ y: h.y, draw: () => drawAbandonedHut(h) })),
+      ...forestTrees.map((t) => ({ y: t.y, draw: () => drawForestTree(t) })),
       ...palms.map((p) => ({ y: p.y, draw: () => drawPalmTree(p) })),
     ];
     drawables.sort((a, b) => a.y - b.y);
