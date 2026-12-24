@@ -326,7 +326,49 @@
     return closest;
   }
 
+  // Locked island locations that open once specific clues are collected
+  const lockedLocations = [
+    {
+      id: "sunkenCove",
+      name: "Sunken Cove",
+      required: ["note", "footprints"],
+      unlocked: false,
+      x: 685,
+      y: 312,
+      w: 58,
+      h: 42,
+      hint: "Requires: Mysterious Note & Footprints",
+    },
+    {
+      id: "obeliskChamber",
+      name: "Obelisk Sanctum",
+      required: ["symbol", "artifact", "map"],
+      unlocked: false,
+      x: island.cx,
+      y: 184,
+      w: 84,
+      h: 34,
+      hint: "Requires: Hidden Symbol, Broken Artifact & Ancient Map",
+    },
+  ];
+
+  function checkLocationUnlocks() {
+    for (const loc of lockedLocations) {
+      if (loc.unlocked) continue;
+      const ready = loc.required.every((reqId) =>
+        inventory.items.some((item) => item.id === reqId)
+      );
+      if (ready) {
+        loc.unlocked = true;
+        clueBanner.title = `Location Unlocked: ${loc.name}!`;
+        clueBanner.text = "The ancient seal has faded — the area is now accessible.";
+        clueBanner.timer = 5.0;
+      }
+    }
+  }
+
   function updateClueCounter() {
+    checkLocationUnlocks();
     const { found, total } = inventory.getProgress();
     if (clueCounterEl) {
       clueCounterEl.textContent =
@@ -543,8 +585,20 @@
         }
       }
 
-      // Circle vs AABB (huts & obelisk)
-      for (const rect of rectColliders) {
+      // Circle vs AABB (huts, obelisk & currently locked location gates)
+      const activeRects = [
+        ...rectColliders,
+        ...lockedLocations
+          .filter((loc) => !loc.unlocked)
+          .map((loc) => ({
+            x: loc.x - loc.w * 0.5,
+            y: loc.y - loc.h * 0.5,
+            w: loc.w,
+            h: loc.h,
+          })),
+      ];
+
+      for (const rect of activeRects) {
         const closestX = Math.max(rect.x, Math.min(player.x, rect.x + rect.w));
         const closestY = Math.max(rect.y, Math.min(player.y, rect.y + rect.h));
         const dx = player.x - closestX;
@@ -749,6 +803,58 @@
     ctx.closePath();
     ctx.fill();
     ctx.restore();
+
+    // Draw locked/unlocked location gates & seals
+    for (const loc of lockedLocations) {
+      ctx.save();
+      if (!loc.unlocked) {
+        const pulse = 0.5 + 0.3 * Math.sin(elapsed * 3.0);
+        // Translucent magical/wooden barrier
+        ctx.fillStyle = `rgba(30, 58, 72, ${0.48 + pulse * 0.14})`;
+        ctx.strokeStyle = `rgba(244, 162, 97, ${0.65 + pulse * 0.25})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(loc.x - loc.w * 0.5, loc.y - loc.h * 0.5, loc.w, loc.h, 8);
+        ctx.fill();
+        ctx.stroke();
+
+        // Lock label
+        ctx.fillStyle = "#ffd6a5";
+        ctx.font = "700 11px 'Segoe UI', system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(`🔒 ${loc.name}`, loc.x, loc.y);
+
+        // Show unlock hint when player is nearby
+        const dist = Math.hypot(player.x - loc.x, player.y - loc.y);
+        if (dist < 88) {
+          ctx.font = "600 11px 'Segoe UI', system-ui, sans-serif";
+          const tw = ctx.measureText(loc.hint).width;
+          ctx.fillStyle = "rgba(8, 25, 36, 0.9)";
+          ctx.beginPath();
+          ctx.roundRect(loc.x - tw * 0.5 - 8, loc.y - loc.h * 0.5 - 26, tw + 16, 20, 5);
+          ctx.fill();
+          ctx.fillStyle = "#f4c95d";
+          ctx.fillText(loc.hint, loc.x, loc.y - loc.h * 0.5 - 16);
+        }
+      } else {
+        // Unlocked glowing sanctuary marker
+        const glow = 0.35 + 0.25 * Math.sin(elapsed * 2.6);
+        ctx.strokeStyle = `rgba(116, 240, 224, ${glow})`;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.ellipse(loc.x, loc.y, loc.w * 0.48, loc.h * 0.48, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = `rgba(159, 247, 236, ${glow + 0.25})`;
+        ctx.font = "600 10.5px 'Segoe UI', system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(`✨ ${loc.name} Open`, loc.x, loc.y + 3);
+      }
+      ctx.restore();
+    }
 
     // Subtle shimmering mystery glint on each hidden investigation area
     const nearby = getNearbyArea();
