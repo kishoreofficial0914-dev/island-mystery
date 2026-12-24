@@ -291,30 +291,165 @@
     return Math.hypot(player.x - puzzle.x, player.y - puzzle.y) < puzzle.r + 34;
   }
 
-  // Level 1 completion state
+  // Level state (1 = Beginner Island, 2 = Shifting Island)
+  let currentLevel = 1;
   let levelCompleted = false;
   let coveHintShown = false;
   const victoryModalEl = document.getElementById("victoryModal");
+  const victoryTitleEl = document.getElementById("victoryTitle");
   const playAgainBtn = document.getElementById("playAgainBtn");
+  const nextLevelBtn = document.getElementById("nextLevelBtn");
+
+  // Level 2 dynamic hazards & mechanics
+  const shiftingPlatforms = [
+    { baseX: 480, y: 268, w: 72, h: 28, amp: 58, speed: 1.25, phase: 0, x: 480 },
+    { baseX: 350, y: 315, w: 62, h: 24, amp: 44, speed: 1.55, phase: 1.6, x: 350 },
+  ];
+
+  const movingObstacles = [
+    { x: 410, y: 225, minX: 300, maxX: 520, speed: 88, dir: 1, r: 16 },
+    { x: 560, y: 348, minX: 440, maxX: 650, speed: 105, dir: -1, r: 15 },
+  ];
+
+  const changingPathway = {
+    x: 446,
+    y: 165,
+    w: 68,
+    h: 50,
+    cycle: 5.5,
+    open: true,
+  };
+
+  function startLevel2() {
+    currentLevel = 2;
+    levelCompleted = false;
+    coveHintShown = false;
+    player.x = island.cx - 40;
+    player.y = island.cy + 70;
+    player.vx = 0;
+    player.vy = 0;
+    player.state = "idle";
+    keys.clear();
+
+    // Update to 4 harder clues in Level 2
+    hiddenAreas.length = 0;
+    hiddenAreas.push(
+      {
+        id: "symbol",
+        type: "Hidden Symbol",
+        icon: "✦",
+        x: island.cx,
+        y: island.cy - 28,
+        r: 44,
+        name: "Ancient Obelisk",
+        clue: "The inner cipher begins with Moon, then Tide.",
+        found: false,
+      },
+      {
+        id: "artifact",
+        type: "Broken Artifact",
+        icon: "🏺",
+        x: 342,
+        y: 196,
+        r: 34,
+        name: "Mossy Stone Circle",
+        clue: "A fractured relic bears a glowing Peak glyph.",
+        found: false,
+      },
+      {
+        id: "note",
+        type: "Mysterious Note",
+        icon: "📜",
+        x: 604,
+        y: 312,
+        r: 34,
+        name: "Hut Floorboards",
+        clue: "Watch the shifting boulders and cross the tide bridge when cyan!",
+        found: false,
+      },
+      {
+        id: "footprints",
+        type: "Footprints",
+        icon: "👣",
+        x: 540,
+        y: 382,
+        r: 32,
+        name: "Shoreline Trail",
+        clue: "Tracks lead straight toward the Sunken Temple seal.",
+        found: false,
+      }
+    );
+
+    lockedLocations.length = 0;
+    lockedLocations.push({
+      id: "sunkenTemple",
+      name: "Sunken Temple",
+      required: ["symbol", "artifact", "note", "footprints"],
+      unlocked: false,
+      x: 685,
+      y: 312,
+      w: 62,
+      h: 44,
+      hint: "Requires: All 4 Level 2 Clues",
+    });
+
+    inventory.items = [];
+    puzzle.solved = false;
+    puzzle.solution = [3, 0, 2]; // ☾ (Moon), ≈ (Tide), ▲ (Peak)
+    puzzle.values = [1, 2, 0];
+    puzzle.reward = {
+      id: "astralRelic",
+      type: "Astral Relic",
+      icon: "◈",
+      name: "Cipher Master",
+      clue: "Unlocked in Level 2! The Astral Relic resonates with the Sunken Temple.",
+    };
+
+    const subtitle = document.querySelector("#puzzleModal .inventory-subtitle");
+    if (subtitle) {
+      subtitle.textContent = "“First the Moon, then the Tide, last the Peak.”";
+    }
+    const hud = document.getElementById("clueHud");
+    if (hud) {
+      hud.style.gridTemplateColumns = "repeat(4, 1fr)";
+    }
+
+    if (victoryModalEl) victoryModalEl.classList.add("hidden");
+    clueBanner.title = "Welcome to Level 2!";
+    clueBanner.textContent = "Watch out for moving boulders, shifting platforms & changing pathways.";
+    clueBanner.timer = 5.0;
+    updateClueCounter();
+  }
+
+  if (nextLevelBtn) {
+    nextLevelBtn.addEventListener("click", startLevel2);
+  }
 
   function checkLevelCompletion() {
     if (levelCompleted) return;
-    const cove = lockedLocations[0];
-    if (!cove || !cove.unlocked) return;
+    const finalLoc = lockedLocations[0];
+    if (!finalLoc || !finalLoc.unlocked) return;
 
-    const distToCove = Math.hypot(player.x - cove.x, player.y - cove.y);
-    if (distToCove < 34) {
+    const distToLoc = Math.hypot(player.x - finalLoc.x, player.y - finalLoc.y);
+    if (distToLoc < 34) {
       const allCluesFound = hiddenAreas.every((a) => a.found);
       if (allCluesFound && puzzle.solved) {
         levelCompleted = true;
         keys.clear();
+        if (victoryTitleEl) {
+          victoryTitleEl.textContent =
+            currentLevel === 1 ? "Level 1 Complete!" : "Level 2 Complete!";
+        }
+        if (nextLevelBtn) {
+          nextLevelBtn.style.display = currentLevel === 1 ? "inline-flex" : "none";
+        }
         if (victoryModalEl) {
           victoryModalEl.classList.remove("hidden");
         }
       } else if (!puzzle.solved && !coveHintShown) {
         coveHintShown = true;
         clueBanner.title = "Almost There!";
-        clueBanner.text = "Solve the Ancient Rune Dial puzzle to unlock the island's first mystery.";
+        clueBanner.text = "Solve the Ancient Rune Dial puzzle to unlock this level's mystery.";
         clueBanner.timer = 4.5;
       }
     }
@@ -488,10 +623,11 @@
     checkLocationUnlocks();
     const { found, total } = inventory.getProgress();
     if (clueCounterEl) {
+      const tag = currentLevel === 1 ? "Level 1" : "Level 2";
       clueCounterEl.textContent =
         found === total
-          ? `Level 1 · Clues: ${found} / ${total} · Cove Open!`
-          : `Level 1 · Clues: ${found} / ${total}`;
+          ? `${tag} · Clues: ${found} / ${total} · Final Area Open!`
+          : `${tag} · Clues: ${found} / ${total}`;
     }
     renderClueHud();
     if (inventory.isOpen) {
@@ -667,6 +803,34 @@
 
     if (clueBanner.timer > 0) {
       clueBanner.timer = Math.max(0, clueBanner.timer - dt);
+    }
+
+    // Update Level 2 dynamic mechanics
+    if (currentLevel === 2) {
+      for (const p of shiftingPlatforms) {
+        p.x = p.baseX + Math.sin(elapsed * p.speed + p.phase) * p.amp;
+      }
+
+      for (const obs of movingObstacles) {
+        obs.x += obs.speed * obs.dir * dt;
+        if (obs.x > obs.maxX) {
+          obs.x = obs.maxX;
+          obs.dir = -1;
+        } else if (obs.x < obs.minX) {
+          obs.x = obs.minX;
+          obs.dir = 1;
+        }
+
+        // Gentle knockback if player touches a moving boulder
+        const d = Math.hypot(player.x - obs.x, player.y - obs.y);
+        if (d < obs.r + player.radius * 0.75 && d > 0.001) {
+          const push = obs.r + player.radius * 0.75 - d + 4;
+          player.x += ((player.x - obs.x) / d) * push;
+          player.y += ((player.y - obs.y) / d) * push;
+        }
+      }
+
+      changingPathway.open = Math.floor(elapsed / changingPathway.cycle) % 2 === 0;
     }
 
     checkLevelCompletion();
@@ -1570,6 +1734,62 @@
     drawables.sort((a, b) => a.y - b.y);
     for (const item of drawables) {
       item.draw();
+    }
+
+    // Level 2 shifting platforms, changing pathways & moving boulders
+    if (currentLevel === 2) {
+      // Changing pathway gate
+      ctx.save();
+      if (changingPathway.open) {
+        ctx.fillStyle = "rgba(76, 234, 215, 0.22)";
+        ctx.strokeStyle = "rgba(116, 240, 224, 0.75)";
+      } else {
+        ctx.fillStyle = "rgba(217, 107, 67, 0.28)";
+        ctx.strokeStyle = "rgba(244, 162, 97, 0.8)";
+      }
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(
+        changingPathway.x,
+        changingPathway.y,
+        changingPathway.w,
+        changingPathway.h,
+        8
+      );
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // Shifting stone platforms
+      for (const p of shiftingPlatforms) {
+        ctx.save();
+        ctx.fillStyle = "#5c7073";
+        ctx.strokeStyle = "rgba(116, 240, 224, 0.55)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(p.x - p.w * 0.5, p.y - p.h * 0.5, p.w, p.h, 6);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Moving boulder obstacles
+      for (const obs of movingObstacles) {
+        ctx.save();
+        ctx.fillStyle = "rgba(0, 0, 0, 0.28)";
+        ctx.beginPath();
+        ctx.ellipse(obs.x, obs.y + obs.r * 0.6, obs.r, obs.r * 0.45, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#596366";
+        ctx.strokeStyle = "#f4a261";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(obs.x, obs.y, obs.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
     }
 
     drawFirefliesAndAtmosphere();
