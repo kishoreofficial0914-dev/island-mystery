@@ -80,6 +80,8 @@
         inventory.add(nearby);
         if (!wasFound) {
           addScore(100);
+          audio.playClue();
+          spawnBurst(nearby.x, nearby.y - 6, "#9ff7ec", 18);
         }
         updateClueCounter();
 
@@ -280,12 +282,15 @@
         puzzle.solved = true;
         inventory.add(puzzle.reward);
         addScore(250);
+        audio.playPuzzleSolve();
+        spawnBurst(puzzle.x, puzzle.y - 8, "#f4c95d", 24);
         setPuzzleOpen(false);
         clueBanner.title = "Puzzle Solved: Bonus Clue Found!";
         clueBanner.text = `${puzzle.reward.icon} ${puzzle.reward.type}: ${puzzle.reward.clue}`;
         clueBanner.timer = 5.5;
         updateClueCounter();
       } else if (puzzleFeedbackEl) {
+        audio.playWrong();
         puzzleFeedbackEl.textContent = "The stones rumble softly—try another combination.";
       }
     });
@@ -503,6 +508,8 @@
         if (victoryModalEl) {
           victoryModalEl.classList.remove("hidden");
         }
+        audio.playVictory();
+        spawnBurst(player.x, player.y - 12, "#f4c95d", 28);
       } else if (!puzzle.solved && !coveHintShown) {
         coveHintShown = true;
         clueBanner.title = "Almost There!";
@@ -541,6 +548,133 @@
 
   if (playAgainBtn) {
     playAgainBtn.addEventListener("click", resetLevel1);
+  }
+
+  // Lightweight Web Audio API sound engine (zero external assets)
+  const audio = {
+    ctx: null,
+    muted: false,
+    ambienceStarted: false,
+    ambienceGain: null,
+    ensure() {
+      if (!this.ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) this.ctx = new AudioCtx();
+      }
+      if (this.ctx && this.ctx.state === "suspended") {
+        this.ctx.resume().catch(() => {});
+      }
+      if (this.ctx && !this.ambienceStarted && !this.muted) {
+        this.startAmbience();
+      }
+    },
+    startAmbience() {
+      if (!this.ctx || this.ambienceStarted) return;
+      this.ambienceStarted = true;
+      const bufferSize = this.ctx.sampleRate * 2;
+      const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = Math.random() * 2 - 1;
+      }
+      const noise = this.ctx.createBufferSource();
+      noise.buffer = buffer;
+      noise.loop = true;
+
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.value = 340;
+
+      this.ambienceGain = this.ctx.createGain();
+      this.ambienceGain.gain.value = 0.035;
+
+      noise.connect(filter);
+      filter.connect(this.ambienceGain);
+      this.ambienceGain.connect(this.ctx.destination);
+      noise.start();
+    },
+    setMuted(mute) {
+      this.muted = mute;
+      if (this.ambienceGain && this.ctx) {
+        this.ambienceGain.gain.setTargetAtTime(mute ? 0 : 0.035, this.ctx.currentTime, 0.15);
+      }
+    },
+    tone(freq, duration = 0.18, type = "sine", vol = 0.08, delay = 0) {
+      if (this.muted || !this.ctx) return;
+      const now = this.ctx.currentTime + delay;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(vol, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    },
+    playStep() {
+      this.ensure();
+      this.tone(95 + Math.random() * 25, 0.07, "triangle", 0.03);
+    },
+    playClue() {
+      this.ensure();
+      this.tone(523.25, 0.22, "sine", 0.08, 0);
+      this.tone(659.25, 0.24, "sine", 0.08, 0.08);
+      this.tone(783.99, 0.35, "sine", 0.09, 0.16);
+    },
+    playPuzzleSolve() {
+      this.ensure();
+      this.tone(392.0, 0.25, "triangle", 0.08, 0);
+      this.tone(523.25, 0.28, "triangle", 0.08, 0.1);
+      this.tone(659.25, 0.3, "triangle", 0.09, 0.2);
+      this.tone(1046.5, 0.45, "sine", 0.1, 0.3);
+    },
+    playWrong() {
+      this.ensure();
+      this.tone(180, 0.22, "sawtooth", 0.05, 0);
+    },
+    playVictory() {
+      this.ensure();
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+        this.tone(f, 0.5, "sine", 0.09, i * 0.12);
+      });
+    },
+    playFailure() {
+      this.ensure();
+      [330, 293.66, 220].forEach((f, i) => {
+        this.tone(f, 0.38, "triangle", 0.08, i * 0.18);
+      });
+    },
+  };
+
+  const audioToggleBtn = document.getElementById("audioToggleBtn");
+  if (audioToggleBtn) {
+    audioToggleBtn.addEventListener("click", () => {
+      audio.ensure();
+      audio.setMuted(!audio.muted);
+      audioToggleBtn.textContent = audio.muted ? "🔇 Muted" : "🔊 Audio";
+    });
+  }
+
+  // Celebratory sparkle burst particles
+  const sparkleParticles = [];
+  function spawnBurst(x, y, color = "#f4c95d", count = 16) {
+    for (let i = 0; i < count; i++) {
+      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.3;
+      const speed = 38 + Math.random() * 68;
+      sparkleParticles.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 18,
+        life: 0.55 + Math.random() * 0.35,
+        maxLife: 0.9,
+        size: 2 + Math.random() * 2.5,
+        color,
+      });
+    }
   }
 
   // Pause & Restart HUD controls
@@ -871,6 +1005,7 @@
         player.stepDustTimer -= dt;
         if (player.stepDustTimer <= 0) {
           player.stepDustTimer = 0.14;
+          audio.playStep();
           dustParticles.push({
             x: player.x - player.facing * 4 + (Math.random() - 0.5) * 6,
             y: player.y + 4,
@@ -885,6 +1020,16 @@
         player.state = "idle";
         player.idleTime += dt;
       }
+    }
+
+    // Update sparkle burst particles
+    for (let i = sparkleParticles.length - 1; i >= 0; i--) {
+      const sp = sparkleParticles[i];
+      sp.x += sp.vx * dt;
+      sp.y += sp.vy * dt;
+      sp.vy += 45 * dt;
+      sp.life -= dt;
+      if (sp.life <= 0) sparkleParticles.splice(i, 1);
     }
 
     // Update footstep dust particles
@@ -915,6 +1060,7 @@
         if (level2Timer <= 0) {
           levelFailed = true;
           keys.clear();
+          audio.playFailure();
           setInventoryOpen(false);
           setPuzzleOpen(false);
           if (timeoutModalEl) timeoutModalEl.classList.remove("hidden");
@@ -1855,6 +2001,18 @@
       ctx.beginPath();
       ctx.arc(f.x, f.y, f.size, 0, Math.PI * 2);
       ctx.fill();
+    }
+
+    // Draw sparkle burst particles
+    for (const sp of sparkleParticles) {
+      const alpha = Math.max(0, sp.life / sp.maxLife);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = sp.color;
+      ctx.beginPath();
+      ctx.arc(sp.x, sp.y, sp.size, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
     }
 
     // Subtle atmospheric vignette
