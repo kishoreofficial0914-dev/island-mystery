@@ -125,38 +125,61 @@
     { x: 642, y: 282, flip: true, label: "East Hut" },
   ];
 
-  // Hidden investigation areas (suspicious objects with clues)
+  // Hidden investigation areas (5 distinct collectible clue types)
   const hiddenAreas = [
     {
+      id: "symbol",
+      type: "Hidden Symbol",
+      icon: "✦",
       x: island.cx,
       y: island.cy - 28,
       r: 44,
       name: "Ancient Obelisk",
-      clue: "Carved tide marks point to a hidden chamber beneath the center stone.",
+      clue: "Glowing tide runes point to a hidden chamber beneath the center stone.",
       found: false,
     },
     {
+      id: "artifact",
+      type: "Broken Artifact",
+      icon: "🏺",
       x: 342,
       y: 196,
       r: 34,
       name: "Mossy Stone Circle",
-      clue: "A rusted compass lies in the moss—its needle locks onto the obelisk.",
+      clue: "A shattered relic shard etched with stars lies half-buried in the moss.",
       found: false,
     },
     {
+      id: "note",
+      type: "Mysterious Note",
+      icon: "📜",
       x: 604,
       y: 312,
       r: 34,
       name: "Hut Floorboards",
-      clue: "A torn journal page mentions four stars aligning at high tide.",
+      clue: "A faded journal page reads: 'Follow the shoreline prints at high tide.'",
       found: false,
     },
     {
+      id: "map",
+      type: "Ancient Map",
+      icon: "🗺️",
       x: 238,
       y: 324,
       r: 34,
       name: "Half-Buried Crate",
-      clue: "Inside sits a brass lantern etched with the island's missing crest.",
+      clue: "A salt-stained island map marks the obelisk with a golden crest.",
+      found: false,
+    },
+    {
+      id: "footprints",
+      type: "Footprints",
+      icon: "👣",
+      x: 540,
+      y: 382,
+      r: 32,
+      name: "Shoreline Trail",
+      clue: "Fresh boot prints emerge from the surf and lead straight toward the east hut.",
       found: false,
     },
   ];
@@ -168,6 +191,23 @@
     timer: 0,
   };
   const clueCounterEl = document.getElementById("clueCounter");
+  const clueHudEl = document.getElementById("clueHud");
+
+  function renderClueHud() {
+    if (!clueHudEl) return;
+    clueHudEl.innerHTML = hiddenAreas
+      .map(
+        (area) => `
+        <div class="clue-slot ${area.found ? "found" : ""}">
+          <span class="clue-icon" aria-hidden="true">${area.icon}</span>
+          <span class="clue-meta">
+            <span class="clue-type">${area.type}</span>
+            <span class="clue-status">${area.found ? "Collected" : "Unfound"}</span>
+          </span>
+        </div>`
+      )
+      .join("");
+  }
 
   function getNearbyArea() {
     let closest = null;
@@ -190,7 +230,10 @@
           ? `Clues: ${foundCount} / ${hiddenAreas.length} · All Found!`
           : `Clues: ${foundCount} / ${hiddenAreas.length}`;
     }
+    renderClueHud();
   }
+
+  updateClueCounter();
 
   const rocks = [
     { x: 405, y: 168, rx: 28, ry: 15, color: "#5e6f73" },
@@ -554,6 +597,50 @@
     ctx.moveTo(-11, 0);
     ctx.lineTo(11, 0);
     ctx.stroke();
+    ctx.restore();
+
+    // Footprints trail on the south-east sandy beach
+    ctx.save();
+    ctx.fillStyle = "rgba(128, 92, 50, 0.55)";
+    const prints = [
+      { x: 526, y: 396, r: -0.35 },
+      { x: 536, y: 386, r: -0.2 },
+      { x: 544, y: 376, r: -0.3 },
+      { x: 554, y: 367, r: -0.15 },
+    ];
+    for (const p of prints) {
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.r);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 3.2, 5.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
+
+    // Mysterious note tucked near the east hut floorboards
+    ctx.save();
+    ctx.translate(604, 312);
+    ctx.rotate(0.22);
+    ctx.fillStyle = "#f2e2b8";
+    ctx.fillRect(-7, -5, 14, 10);
+    ctx.strokeStyle = "#8c6d42";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(-7, -5, 14, 10);
+    ctx.restore();
+
+    // Broken artifact shard in the mossy stone circle
+    ctx.save();
+    ctx.translate(342, 196);
+    ctx.fillStyle = "#b87a52";
+    ctx.beginPath();
+    ctx.moveTo(-6, 4);
+    ctx.lineTo(-2, -6);
+    ctx.lineTo(7, -2);
+    ctx.lineTo(4, 5);
+    ctx.closePath();
+    ctx.fill();
     ctx.restore();
 
     // Subtle shimmering mystery glint on each hidden investigation area

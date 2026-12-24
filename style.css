@@ -96,3 +96,66 @@ canvas {
   width: 100%;
   height: 100%;
 }
+
+.clue-hud {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+
+.clue-slot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  background: rgba(13, 39, 53, 0.72);
+  border: 1px solid rgba(143, 184, 181, 0.22);
+  border-radius: 8px;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  transition: border-color 0.25s ease, background 0.25s ease, color 0.25s ease;
+}
+
+.clue-slot .clue-icon {
+  font-size: 1.15rem;
+  filter: grayscale(1) opacity(0.45);
+  transition: filter 0.25s ease, transform 0.25s ease;
+}
+
+.clue-slot .clue-meta {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.clue-slot .clue-type {
+  font-weight: 600;
+  font-size: 0.74rem;
+  letter-spacing: 0.02em;
+}
+
+.clue-slot .clue-status {
+  font-size: 0.67rem;
+  opacity: 0.7;
+}
+
+.clue-slot.found {
+  background: rgba(20, 56, 70, 0.92);
+  border-color: rgba(244, 201, 93, 0.65);
+  color: var(--text-main);
+  box-shadow: 0 0 14px rgba(244, 201, 93, 0.14);
+}
+
+.clue-slot.found .clue-icon {
+  filter: none;
+  transform: scale(1.08);
+}
+
+.clue-slot.found .clue-type {
+  color: var(--accent);
+}
+
+.clue-slot.found .clue-status {
+  color: #9ff7ec;
+  opacity: 0.95;
+}
